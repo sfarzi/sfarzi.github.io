@@ -1,0 +1,70 @@
+TAP version 13
+# Subtest: All 972 mandatory-grade combinations obey non-compensation
+ok 1 - All 972 mandatory-grade combinations obey non-compensation
+  ---
+  duration_ms: 13.931541
+  type: 'test'
+  ...
+# Subtest: Missing or invalid mandatory check never passes
+ok 2 - Missing or invalid mandatory check never passes
+  ---
+  duration_ms: 0.461977
+  type: 'test'
+  ...
+# Subtest: Reason codes retained and deduplicated; Fail takes precedence
+ok 3 - Reason codes retained and deduplicated; Fail takes precedence
+  ---
+  duration_ms: 1.132457
+  type: 'test'
+  ...
+# Subtest: Virtual applicability follows Appendix C.1
+ok 4 - Virtual applicability follows Appendix C.1
+  ---
+  duration_ms: 0.236672
+  type: 'test'
+  ...
+# Subtest: Baseline Appendix E reproduces all numerical relations
+ok 5 - Baseline Appendix E reproduces all numerical relations
+  ---
+  duration_ms: 0.779061
+  type: 'test'
+  ...
+# Subtest: Scenario A: width fails while competing conclusion excluded
+ok 6 - Scenario A: width fails while competing conclusion excluded
+  ---
+  duration_ms: 0.376109
+  type: 'test'
+  ...
+# Subtest: Scenario B: unchanged numbers, unresolved A2
+ok 7 - Scenario B: unchanged numbers, unresolved A2
+  ---
+  duration_ms: 0.239561
+  type: 'test'
+  ...
+# Subtest: Scenario C: 10 pp distance and stipulated qualified contradiction
+ok 8 - Scenario C: 10 pp distance and stipulated qualified contradiction
+  ---
+  duration_ms: 0.19184
+  type: 'test'
+  ...
+# Subtest: Competitor boundary and invalid input
+ok 9 - Competitor boundary and invalid input
+  ---
+  duration_ms: 0.657851
+  type: 'test'
+  ...
+# Subtest: Content inventory matches manuscript: 35 standards, 21 high-risk enhancements, 9 claims, 6 assumptions, 6 stages
+ok 10 - Content inventory matches manuscript: 35 standards, 21 high-risk enhancements, 9 claims, 6 assumptions, 6 stages
+  ---
+  duration_ms: 4.023744
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 141.386855

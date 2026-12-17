@@ -1,0 +1,1886 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="description" content="eCREAM — Medical LLM Leaderboard by Dr. Saeed Farzi: benchmarking medical large language models on multilingual clinical reasoning, Medical QA, Clinical NER, and CRF filling.">
+<meta name="theme-color" content="#193553">
+<title>eCREAM — Medical LLM Leaderboard | Dr. Saeed Farzi</title>
+<link rel="canonical" href="https://saeedfarzi.org/ai-lab/medical-llm-leaderboard/">
+<link rel="stylesheet" href="../../assets/site.css">
+<script src="../../assets/site.js" defer></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&display=swap" rel="stylesheet">
+
+<style>
+  /* ==========================================================================
+     DR. SAEED FARZI SITE DESIGN TOKENS & HARMONIZED CLINICAL PALETTE
+  ========================================================================== */
+  :root {
+    --navy-primary: #193553;
+    --navy-deep: #0f243c;
+    --navy-ink: #122840;
+    --sky-primary: #45a5e6;
+    --sky-bright: #48a6e8;
+    --ice-light: #9dd9fa;
+    --ice-border: #b5dff7;
+    --clinical-teal: #0d9488;
+    --teal-glow: #2dd4bf;
+    --canvas-bg: #f4f8fc;
+    --card-bg: #ffffff;
+    --card-border: #d5e6f5;
+    --text-muted: #4b647d;
+  }
+
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    margin: 0;
+    padding: 0;
+    font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+    background-color: var(--canvas-bg);
+    color: var(--navy-ink);
+    line-height: 1.6;
+    overflow-x: hidden;
+  }
+
+  /* Accessibility Skip Link */
+  .skip {
+    position: absolute;
+    left: -9999px;
+    top: 0;
+    background: var(--navy-primary);
+    color: #fff;
+    padding: 0.65rem 1.1rem;
+    border-radius: 0 0 8px 0;
+    z-index: 1000;
+    font-weight: 600;
+    text-decoration: none;
+  }
+  .skip:focus {
+    left: 0;
+  }
+
+  /* ==========================================================================
+     EXACT UPPER HEADER & NAVIGATION MENU (HARMONIZED WITH index.html)
+  ========================================================================== */
+  .header {
+    position: sticky;
+    top: 0;
+    z-index: 100;
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.75rem 1.25rem;
+    padding: 0.75rem clamp(1rem, 3vw, 2.5rem);
+    background: rgba(255, 255, 255, 0.96);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--card-border);
+    box-shadow: 0 2px 14px rgba(25, 53, 83, 0.06);
+  }
+
+  .brand {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.65rem;
+    text-decoration: none;
+    color: var(--navy-primary);
+    font-size: 1.125rem;
+    letter-spacing: -0.01em;
+  }
+
+  .brand img {
+    width: 34px;
+    height: 34px;
+    border-radius: 8px;
+    object-fit: cover;
+    background: linear-gradient(135deg, var(--navy-primary), var(--sky-primary));
+  }
+
+  .brand strong {
+    font-weight: 700;
+    color: var(--navy-primary);
+  }
+
+  .brand-sub {
+    font-size: 0.84rem;
+    font-weight: 500;
+    color: var(--text-muted);
+    padding-left: 0.85rem;
+    border-left: 1.5px solid var(--ice-border);
+  }
+
+  .mobile-toggle {
+    display: none;
+    margin-left: auto;
+    align-items: center;
+    gap: 0.4rem;
+    padding: 0.48rem 0.85rem;
+    border-radius: 8px;
+    border: 1px solid var(--card-border);
+    background: var(--canvas-bg);
+    color: var(--navy-primary);
+    font-weight: 600;
+    font-size: 0.9rem;
+    cursor: pointer;
+  }
+
+  #navigation {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 0.25rem;
+  }
+
+  .dropdown {
+    position: relative;
+  }
+
+  .dropdown summary {
+    list-style: none;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.35rem;
+    padding: 0.5rem 0.78rem;
+    border-radius: 8px;
+    font-size: 0.92rem;
+    font-weight: 600;
+    color: var(--navy-primary);
+    cursor: pointer;
+    transition: background-color 0.18s ease, color 0.18s ease;
+  }
+
+  .dropdown summary::-webkit-details-marker {
+    display: none;
+  }
+
+  .dropdown summary:hover,
+  .dropdown[open] summary,
+  .dropdown.active-section summary {
+    background: #eaf4fc;
+    color: #0e6ba8;
+  }
+
+  .chevron {
+    display: inline-block;
+    width: 0.42rem;
+    height: 0.42rem;
+    border-right: 1.8px solid currentColor;
+    border-bottom: 1.8px solid currentColor;
+    transform: rotate(45deg) translateY(-1px);
+    transition: transform 0.2s ease;
+    margin-left: 2px;
+  }
+
+  .dropdown[open] .chevron {
+    transform: rotate(-135deg) translateY(-1px);
+  }
+
+  .dropdown-panel {
+    position: absolute;
+    top: calc(100% + 0.45rem);
+    right: 0;
+    min-width: 235px;
+    background: #ffffff;
+    border: 1px solid var(--card-border);
+    border-radius: 12px;
+    padding: 0.45rem;
+    box-shadow: 0 14px 34px rgba(25, 53, 83, 0.14);
+    display: flex;
+    flex-direction: column;
+    gap: 0.15rem;
+    z-index: 200;
+  }
+
+  .dropdown-panel a {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0.55rem 0.8rem;
+    border-radius: 8px;
+    text-decoration: none;
+    color: var(--navy-ink);
+    font-size: 0.88rem;
+    font-weight: 500;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .dropdown-panel a:hover,
+  .dropdown-panel a[aria-current="page"] {
+    background: #eaf4fc;
+    color: var(--navy-primary);
+    font-weight: 600;
+  }
+
+  @media (max-width: 960px) {
+    .brand-sub {
+      display: none;
+    }
+    .mobile-toggle {
+      display: inline-flex;
+    }
+    #navigation {
+      display: none;
+      width: 100%;
+      flex-direction: column;
+      align-items: stretch;
+      padding-top: 0.5rem;
+      border-top: 1px solid var(--card-border);
+    }
+    #navigation.open {
+      display: flex;
+    }
+    .dropdown-panel {
+      position: static;
+      box-shadow: none;
+      border: none;
+      background: var(--canvas-bg);
+      margin-top: 0.25rem;
+      padding-left: 0.75rem;
+    }
+  }
+
+  /* ==========================================================================
+     HARMONIZED eCREAM HERO ANIMATION STAGE (DEEP CLINICAL NAVY #193553 -> #0F243C)
+  ========================================================================== */
+  .ecream-hero-stage {
+    position: relative;
+    width: 100%;
+    min-height: clamp(540px, 72vh, 670px);
+    background: radial-gradient(circle at 20% 20%, #21466d 0%, #193553 45%, #0f243c 100%);
+    color: #f8fafc;
+    overflow: hidden;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-bottom: 3px solid var(--sky-primary);
+    user-select: none;
+  }
+
+  /* Ambient Orbs harmonized with #45a5e6, #9dd9fa & clinical teal */
+  .orb-1 {
+    position: absolute;
+    top: -8rem;
+    left: -6rem;
+    width: 30rem;
+    height: 30rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(69, 165, 230, 0.28) 0%, rgba(69, 165, 230, 0) 70%);
+    animation: floatOrb 13s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+  .orb-2 {
+    position: absolute;
+    bottom: -9rem;
+    right: -6rem;
+    width: 34rem;
+    height: 34rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(45, 212, 191, 0.22) 0%, rgba(45, 212, 191, 0) 70%);
+    animation: floatOrb 16s ease-in-out infinite alternate-reverse;
+    pointer-events: none;
+  }
+  .orb-3 {
+    position: absolute;
+    top: 25%;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 28rem;
+    height: 28rem;
+    border-radius: 50%;
+    background: radial-gradient(circle, rgba(157, 217, 250, 0.16) 0%, rgba(157, 217, 250, 0) 70%);
+    animation: floatOrb 19s ease-in-out infinite alternate;
+    pointer-events: none;
+  }
+
+  @keyframes floatOrb {
+    0% { transform: translate(-4%, -4%) scale(1); }
+    100% { transform: translate(6%, 6%) scale(1.12); }
+  }
+
+  /* Clinical Grid Overlay */
+  .tech-grid {
+    position: absolute;
+    inset: 0;
+    background-size: 40px 40px;
+    background-image:
+      linear-gradient(to right, rgba(157, 217, 250, 0.06) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(157, 217, 250, 0.06) 1px, transparent 1px);
+    mask-image: radial-gradient(ellipse at center, black 45%, transparent 88%);
+    -webkit-mask-image: radial-gradient(ellipse at center, black 45%, transparent 88%);
+    pointer-events: none;
+  }
+
+  /* Clinical ECG Pulse Line */
+  .ecg-wave {
+    position: absolute;
+    top: 50%;
+    left: 0;
+    width: 100%;
+    height: 120px;
+    transform: translateY(-50%);
+    opacity: 0.35;
+    pointer-events: none;
+  }
+  .ecg-path {
+    stroke-dasharray: 1200;
+    stroke-dashoffset: 1200;
+    animation: drawEcg 7s linear infinite;
+  }
+  @keyframes drawEcg {
+    0% { stroke-dashoffset: 1200; opacity: 0.2; }
+    30% { opacity: 0.85; }
+    80% { opacity: 0.85; }
+    100% { stroke-dashoffset: 0; opacity: 0.15; }
+  }
+
+  /* Glassmorphism Panels inside Hero Stage */
+  .glass-panel {
+    background: rgba(15, 36, 60, 0.72);
+    backdrop-filter: blur(14px);
+    -webkit-backdrop-filter: blur(14px);
+    border: 1px solid rgba(157, 217, 250, 0.22);
+    box-shadow: 0 18px 44px rgba(8, 20, 36, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  }
+
+  .glass-card-highlight {
+    background: linear-gradient(135deg, rgba(69, 165, 230, 0.22) 0%, rgba(13, 148, 136, 0.2) 100%);
+    border-bottom: 1px solid rgba(157, 217, 250, 0.35);
+    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16);
+  }
+
+  /* Stage Breadcrumb & Live Tag */
+  .stage-top-meta {
+    position: absolute;
+    top: 1rem;
+    left: clamp(1rem, 3vw, 2.5rem);
+    right: clamp(1rem, 3vw, 2.5rem);
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    pointer-events: none;
+  }
+
+  .breadcrumb-pill {
+    pointer-events: auto;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.35rem 0.85rem;
+    border-radius: 999px;
+    background: rgba(15, 36, 60, 0.65);
+    border: 1px solid rgba(157, 217, 250, 0.24);
+    color: #cbe8fa;
+    font-size: 0.78rem;
+    font-weight: 500;
+  }
+
+  .breadcrumb-pill a {
+    color: #9dd9fa;
+    text-decoration: none;
+  }
+  .breadcrumb-pill a:hover {
+    text-decoration: underline;
+  }
+
+  /* Scenes Choreography */
+  .scene {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    padding: 3.5rem 1.25rem 3.25rem;
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(16px) scale(0.985);
+    transition: opacity 0.85s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.85s cubic-bezier(0.16, 1, 0.3, 1);
+    z-index: 10;
+  }
+
+  .scene.active {
+    opacity: 1;
+    pointer-events: auto;
+    transform: translateY(0) scale(1);
+  }
+
+  .scene.exiting {
+    opacity: 0;
+    pointer-events: none;
+    transform: translateY(-16px) scale(1.015);
+  }
+
+  .stagger-item {
+    opacity: 0;
+    transform: translateY(18px);
+    transition: opacity 0.72s cubic-bezier(0.16, 1, 0.3, 1),
+                transform 0.72s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  .stagger-item.visible {
+    opacity: 1;
+    transform: translateY(0);
+  }
+
+  /* Scene 1 Typography & Emblem */
+  .s1-kicker {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.55rem;
+    padding: 0.38rem 0.95rem;
+    border-radius: 999px;
+    background: rgba(69, 165, 230, 0.16);
+    border: 1px solid rgba(157, 217, 250, 0.38);
+    color: #9dd9fa;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.76rem;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    margin-bottom: 1.1rem;
+  }
+
+  .live-dot {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: #2dd4bf;
+    box-shadow: 0 0 10px #2dd4bf;
+    animation: pulseDot 2s infinite;
+  }
+
+  @keyframes pulseDot {
+    0%, 100% { opacity: 1; transform: scale(1); }
+    50% { opacity: 0.45; transform: scale(1.3); }
+  }
+
+  .s1-headline {
+    margin: 0 0 0.85rem;
+    font-size: clamp(1.85rem, 4.4vw, 3.25rem);
+    font-weight: 800;
+    line-height: 1.14;
+    letter-spacing: -0.02em;
+    text-align: center;
+    color: #ffffff;
+  }
+
+  .gradient-clinical-text {
+    background: linear-gradient(95deg, #9dd9fa 0%, #48a6e8 48%, #2dd4bf 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .s1-subtitle {
+    max-width: 680px;
+    margin: 0 auto 1.4rem;
+    text-align: center;
+    font-size: clamp(0.92rem, 1.5vw, 1.06rem);
+    color: #d6e9f8;
+    line-height: 1.55;
+  }
+
+  .ecream-emblem-card {
+    display: inline-flex;
+    align-items: center;
+    gap: 1rem;
+    padding: 0.95rem 1.4rem;
+    border-radius: 16px;
+    border: 1px solid rgba(157, 217, 250, 0.38);
+  }
+
+  .emblem-icon-box {
+    position: relative;
+    width: 48px;
+    height: 48px;
+    border-radius: 12px;
+    background: linear-gradient(135deg, #45a5e6 0%, #0d9488 100%);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #ffffff;
+    flex-shrink: 0;
+  }
+
+  .pulse-ring {
+    position: absolute;
+    inset: 0;
+    border-radius: 12px;
+    border: 2px solid #9dd9fa;
+    animation: pulseRing 2.5s cubic-bezier(0.24, 0, 0.38, 1) infinite;
+  }
+
+  @keyframes pulseRing {
+    0% { transform: scale(0.95); opacity: 0.75; }
+    75% { transform: scale(1.26); opacity: 0; }
+    100% { transform: scale(1.26); opacity: 0; }
+  }
+
+  /* Scene 2 Leaderboard Table */
+  .scene-header {
+    text-align: center;
+    margin-bottom: 1.15rem;
+  }
+
+  .scene-eyebrow {
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.75rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: #9dd9fa;
+  }
+
+  .scene-title {
+    margin: 0.25rem 0 0;
+    font-size: clamp(1.35rem, 2.8vw, 2.05rem);
+    font-weight: 700;
+    color: #ffffff;
+  }
+
+  .lb-card {
+    width: 100%;
+    max-width: 780px;
+    border-radius: 16px;
+    overflow: hidden;
+  }
+
+  .lb-head {
+    display: grid;
+    grid-template-columns: 58px 1.5fr 1.2fr 125px;
+    gap: 0.5rem;
+    padding: 0.7rem 1.25rem;
+    background: rgba(255, 255, 255, 0.05);
+    border-bottom: 1px solid rgba(157, 217, 250, 0.16);
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    color: #b5dff7;
+  }
+
+  .lb-row {
+    display: grid;
+    grid-template-columns: 58px 1.5fr 1.2fr 125px;
+    gap: 0.5rem;
+    align-items: center;
+    padding: 0.85rem 1.25rem;
+    border-bottom: 1px solid rgba(157, 217, 250, 0.1);
+  }
+
+  .lb-row:last-child {
+    border-bottom: none;
+  }
+
+  @media (max-width: 640px) {
+    .lb-head, .lb-row {
+      grid-template-columns: 46px 1fr 96px;
+    }
+    .lb-domains-col {
+      display: none !important;
+    }
+  }
+
+  .rank-badge {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
+    font-family: 'JetBrains Mono', monospace;
+    font-weight: 700;
+    font-size: 0.78rem;
+  }
+
+  .rank-1 {
+    background: rgba(251, 191, 36, 0.2);
+    border: 1px solid rgba(251, 191, 36, 0.48);
+    color: #fcd34d;
+  }
+  .rank-2 {
+    background: rgba(157, 217, 250, 0.18);
+    border: 1px solid rgba(157, 217, 250, 0.38);
+    color: #e0f2fe;
+  }
+  .rank-3 {
+    background: rgba(45, 212, 191, 0.18);
+    border: 1px solid rgba(45, 212, 191, 0.38);
+    color: #5eead4;
+  }
+
+  .domain-tag {
+    display: inline-block;
+    font-size: 0.68rem;
+    font-family: 'JetBrains Mono', monospace;
+    padding: 0.15rem 0.5rem;
+    border-radius: 999px;
+    background: rgba(69, 165, 230, 0.18);
+    border: 1px solid rgba(157, 217, 250, 0.3);
+    color: #cbe8fa;
+    margin: 2px;
+  }
+
+  .score-bar-track {
+    width: 100%;
+    height: 6px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.12);
+    overflow: hidden;
+    margin-top: 4px;
+  }
+
+  .score-bar-fill {
+    height: 100%;
+    border-radius: 999px;
+    width: 0%;
+    transition: width 1.5s ease-out;
+  }
+
+  /* Scene 3 Value Cards */
+  .vp-grid {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 1.1rem;
+    width: 100%;
+    max-width: 920px;
+  }
+
+  @media (max-width: 780px) {
+    .vp-grid {
+      grid-template-columns: 1fr;
+      max-width: 500px;
+    }
+  }
+
+  .vp-card {
+    border-radius: 16px;
+    padding: 1.25rem;
+    text-align: left;
+  }
+
+  .vp-icon {
+    width: 42px;
+    height: 42px;
+    border-radius: 10px;
+    background: rgba(69, 165, 230, 0.2);
+    border: 1px solid rgba(157, 217, 250, 0.35);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: #9dd9fa;
+    margin-bottom: 0.85rem;
+  }
+
+  /* Scene 4 CTA */
+  .cta-group {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: center;
+    gap: 0.9rem;
+    margin-top: 1.35rem;
+  }
+
+  .btn-hero-primary {
+    position: relative;
+    overflow: hidden;
+    display: inline-flex;
+    align-items: center;
+    gap: 0.6rem;
+    padding: 0.9rem 1.65rem;
+    border-radius: 12px;
+    background: linear-gradient(95deg, #9dd9fa 0%, #48a6e8 50%, #2dd4bf 100%);
+    color: #0f243c;
+    font-weight: 800;
+    font-size: 0.96rem;
+    text-decoration: none;
+    box-shadow: 0 12px 30px rgba(69, 165, 230, 0.35);
+    transition: transform 0.2s ease, filter 0.2s ease;
+  }
+
+  .btn-hero-primary:hover {
+    transform: translateY(-2px);
+    filter: brightness(1.06);
+  }
+
+  .btn-hero-primary::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 45%;
+    height: 100%;
+    background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.45), transparent);
+    animation: shimmerSweep 3.2s infinite;
+  }
+
+  @keyframes shimmerSweep {
+    0% { transform: translateX(-140%) skewX(-20deg); }
+    100% { transform: translateX(280%) skewX(-20deg); }
+  }
+
+  .btn-hero-secondary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.9rem 1.35rem;
+    border-radius: 12px;
+    color: #e0f2fe;
+    font-weight: 600;
+    font-size: 0.92rem;
+    cursor: pointer;
+    transition: background 0.2s ease;
+  }
+
+  .btn-hero-secondary:hover {
+    background: rgba(69, 165, 230, 0.24);
+  }
+
+  /* Subtle Bottom Scene Progress Dots (Always visible inside stage) */
+  .stage-dots-bar {
+    position: absolute;
+    bottom: 1rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 15;
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.38rem 0.75rem;
+    border-radius: 999px;
+    background: rgba(15, 36, 60, 0.65);
+    border: 1px solid rgba(157, 217, 250, 0.22);
+  }
+
+  .scene-dot {
+    height: 7px;
+    width: 7px;
+    border-radius: 999px;
+    border: none;
+    padding: 0;
+    background: rgba(255, 255, 255, 0.3);
+    cursor: pointer;
+    transition: width 0.3s ease, background-color 0.3s ease;
+  }
+
+  .scene-dot.active {
+    width: 22px;
+    background: #9dd9fa;
+  }
+
+  /* Hidden Studio Player Bar (Toggle with 'C' or ?controls=true) */
+  #controlBar {
+    display: none;
+    position: absolute;
+    bottom: 3rem;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 25;
+    width: min(92%, 620px);
+    padding: 0.6rem 1rem;
+    border-radius: 14px;
+    align-items: center;
+    gap: 0.75rem;
+  }
+
+  #controlBar.visible {
+    display: flex;
+  }
+
+  .ctrl-btn {
+    background: rgba(255, 255, 255, 0.1);
+    border: 1px solid rgba(157, 217, 250, 0.22);
+    color: #fff;
+    border-radius: 8px;
+    padding: 0.4rem 0.55rem;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+  }
+  .ctrl-btn:hover {
+    background: rgba(69, 165, 230, 0.28);
+  }
+
+  /* ==========================================================================
+     HARMONIZED CONTENT SECTIONS BELOW ANIMATION (MATCHING index.html)
+  ========================================================================== */
+  .page-container {
+    max-width: 1120px;
+    margin: 0 auto;
+    padding: clamp(2rem, 4vw, 3.25rem) clamp(1rem, 3vw, 2rem);
+  }
+
+  .launch-banner {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+    background: #ffffff;
+    border: 1px solid var(--card-border);
+    border-left: 5px solid var(--sky-primary);
+    border-radius: 16px;
+    padding: 1.5rem 1.75rem;
+    box-shadow: 0 8px 26px rgba(25, 53, 83, 0.06);
+    margin-bottom: 2.5rem;
+  }
+
+  .launch-banner h2 {
+    margin: 0 0 0.35rem;
+    font-size: 1.3rem;
+    color: var(--navy-primary);
+  }
+
+  .launch-banner p {
+    margin: 0;
+    color: var(--text-muted);
+    font-size: 0.95rem;
+    max-width: 640px;
+  }
+
+  .launch-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+  }
+
+  .btn-site-primary {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.3rem;
+    border-radius: 10px;
+    background: var(--navy-primary);
+    color: #ffffff;
+    font-weight: 600;
+    font-size: 0.92rem;
+    text-decoration: none;
+    transition: background-color 0.2s ease, transform 0.2s ease;
+  }
+  .btn-site-primary:hover {
+    background: #234972;
+    transform: translateY(-1px);
+  }
+
+  .btn-site-outline {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.75rem 1.25rem;
+    border-radius: 10px;
+    background: var(--canvas-bg);
+    border: 1px solid var(--ice-border);
+    color: var(--navy-primary);
+    font-weight: 600;
+    font-size: 0.92rem;
+    text-decoration: none;
+    transition: background-color 0.2s ease, border-color 0.2s ease;
+  }
+  .btn-site-outline:hover {
+    background: #e4f2fc;
+    border-color: var(--sky-primary);
+  }
+
+  .section-heading {
+    margin: 0 0 1.25rem;
+    font-size: 1.5rem;
+    font-weight: 700;
+    color: var(--navy-primary);
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+  }
+
+  .section-heading::before {
+    content: '';
+    width: 6px;
+    height: 1.4rem;
+    border-radius: 4px;
+    background: linear-gradient(180deg, var(--sky-primary), var(--clinical-teal));
+  }
+
+  /* Harmonized Project / Benchmark Cards (matching .project-grid & .project-card in index.html) */
+  .project-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+    gap: 1.25rem;
+    margin-bottom: 2.75rem;
+  }
+
+  .project-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    background: var(--card-bg);
+    border: 1px solid var(--card-border);
+    border-radius: 16px;
+    padding: 1.4rem;
+    text-decoration: none;
+    color: inherit;
+    box-shadow: 0 6px 20px rgba(25, 53, 83, 0.05);
+    transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+  }
+
+  .project-card:hover {
+    transform: translateY(-3px);
+    border-color: var(--sky-primary);
+    box-shadow: 0 12px 28px rgba(25, 53, 83, 0.1);
+  }
+
+  .card-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.4rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.74rem;
+    font-weight: 600;
+    color: #0e6ba8;
+    background: #eaf4fc;
+    border: 1px solid var(--ice-border);
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    margin-bottom: 0.85rem;
+    width: fit-content;
+  }
+
+  .project-card h3 {
+    margin: 0 0 0.5rem;
+    font-size: 1.12rem;
+    font-weight: 700;
+    color: var(--navy-primary);
+  }
+
+  .project-card p {
+    margin: 0;
+    font-size: 0.92rem;
+    color: var(--text-muted);
+    line-height: 1.55;
+  }
+
+  /* Harmonized Academic Footer */
+  .site-footer {
+    background: var(--navy-primary);
+    color: #d6e9f8;
+    padding: 2.25rem clamp(1rem, 3vw, 2.5rem);
+    border-top: 3px solid var(--sky-primary);
+  }
+
+  .footer-inner {
+    max-width: 1120px;
+    margin: 0 auto;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1.25rem;
+  }
+
+  .footer-links {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 1.1rem;
+  }
+
+  .footer-links a {
+    color: #9dd9fa;
+    text-decoration: none;
+    font-size: 0.9rem;
+    font-weight: 500;
+  }
+  .footer-links a:hover {
+    color: #ffffff;
+    text-decoration: underline;
+  }
+
+  /* Embed Modal */
+  #embedModal {
+    position: fixed;
+    inset: 0;
+    z-index: 500;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    padding: 1rem;
+    background: rgba(15, 36, 60, 0.78);
+    backdrop-filter: blur(8px);
+  }
+  #embedModal.open {
+    display: flex;
+  }
+
+  .modal-card {
+    width: 100%;
+    max-width: 640px;
+    background: #122840;
+    color: #f8fafc;
+    border: 1px solid rgba(157, 217, 250, 0.35);
+    border-radius: 16px;
+    padding: 1.5rem;
+    box-shadow: 0 24px 60px rgba(0, 0, 0, 0.45);
+  }
+
+  .modal-code {
+    background: #0a1726;
+    border: 1px solid rgba(157, 217, 250, 0.22);
+    border-radius: 10px;
+    padding: 0.9rem;
+    font-family: 'JetBrains Mono', monospace;
+    font-size: 0.78rem;
+    color: #cbe8fa;
+    overflow-x: auto;
+    line-height: 1.5;
+  }
+</style>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+
+<!-- ==========================================================================
+     EXACT UPPER MENU FROM index.html (ADJUSTED FOR ai-lab/medical-llm-leaderboard/)
+========================================================================== -->
+<header class="header">
+  <a class="brand" href="../../index.html">
+    <img src="../../assets/brand.webp" alt="" aria-hidden="true" onerror="this.style.display='none'">
+    <strong>Dr. Saeed Farzi</strong>
+  </a>
+  <span class="brand-sub">Medical AI Research</span>
+  <button class="mobile-toggle" type="button" aria-expanded="false" aria-controls="navigation" id="mobileMenuBtn">
+    Menu <span aria-hidden="true">☰</span>
+  </button>
+
+  <nav id="navigation" aria-label="Main navigation">
+    <details class="dropdown">
+      <summary>About<span class="chevron" aria-hidden="true"></span></summary>
+      <div class="dropdown-panel">
+        <a href="../../about/biography/index.html">Biography</a>
+        <a href="../../about/timeline/index.html">Career timeline</a>
+        <a href="https://docs.google.com/document/d/1Ey-Rd8XmjSwWX_dnX-BFKY2Y7crJvAepP8DE1fZE37U/edit?usp=sharing" target="_blank" rel="noopener noreferrer">CV <span aria-hidden="true">↗</span></a>
+      </div>
+    </details>
+
+    <details class="dropdown">
+      <summary>Research<span class="chevron" aria-hidden="true"></span></summary>
+      <div class="dropdown-panel">
+        <a href="../../research/medical-llms/index.html">Medical Large Language Models</a>
+        <a href="../../research/trustworthy-medical-ai/index.html">Trustworthy Medical AI Systems</a>
+        <a href="../../research/natural-language-processing/index.html">Natural Language Processing</a>
+        <a href="../../research/human-digital-twins/index.html">Human Digital Twins</a>
+        <a href="../../research/causal-inference/index.html">Causal Inference</a>
+      </div>
+    </details>
+
+    <details class="dropdown">
+      <summary>Publications<span class="chevron" aria-hidden="true"></span></summary>
+      <div class="dropdown-panel">
+        <a href="../../publications/all/index.html">All publications</a>
+        <a href="../../publications/journals/index.html">Journal articles</a>
+        <a href="../../publications/conferences/index.html">Conference papers</a>
+        <a href="https://scholar.google.com/citations?user=u-FkVj0AAAAJ&amp;hl=en" target="_blank" rel="noopener noreferrer">Google Scholar <span aria-hidden="true">↗</span></a>
+      </div>
+    </details>
+
+    <details class="dropdown active-section">
+      <summary>AI Lab<span class="chevron" aria-hidden="true"></span></summary>
+      <div class="dropdown-panel">
+        <a href="../../ai-lab/medical-llm-leaderboard/index.html" aria-current="page">Medical LLM Leaderboard</a>
+        <a href="../../ai-lab/in-silico-clinical-trial-lab/index.html">In Silico Clinical Trial Lab</a>
+      </div>
+    </details>
+
+    <details class="dropdown">
+      <summary>Achievements<span class="chevron" aria-hidden="true"></span></summary>
+      <div class="dropdown-panel">
+        <a href="../../achievements/awards/index.html">Awards</a>
+        <a href="../../achievements/funding/index.html">Research funding</a>
+        <a href="../../achievements/community/index.html">Community contributions</a>
+      </div>
+    </details>
+
+    <details class="dropdown">
+      <summary>Contact<span class="chevron" aria-hidden="true"></span></summary>
+      <div class="dropdown-panel">
+        <a href="../../contact/index.html">Contact and collaboration</a>
+        <a href="https://www.linkedin.com/in/saeed-farzi/" target="_blank" rel="noopener noreferrer">LinkedIn <span aria-hidden="true">↗</span></a>
+        <a href="https://www.youtube.com/@SaeedFarzi-t8o" target="_blank" rel="noopener noreferrer">YouTube <span aria-hidden="true">↗</span></a>
+        <a href="https://huggingface.co/datasets?author=saeedfarzi&amp;sort=modified" target="_blank" rel="noopener noreferrer">Hugging Face datasets <span aria-hidden="true">↗</span></a>
+      </div>
+    </details>
+  </nav>
+</header>
+
+<!-- ==========================================================================
+     MAIN CONTENT: eCREAM ANIMATION STAGE + HARMONIZED LEADERBOARD OVERVIEW
+========================================================================== -->
+<main id="main">
+
+  <!-- 18.5-SECOND INTERACTIVE eCREAM PROMOTIONAL HERO ANIMATION -->
+  <section class="ecream-hero-stage" aria-label="eCREAM — Medical LLM Leaderboard Interactive Showcase">
+    <!-- Ambient Background Layers -->
+    <div class="orb-1"></div>
+    <div class="orb-2"></div>
+    <div class="orb-3"></div>
+    <div class="tech-grid"></div>
+
+    <!-- Clinical ECG Waveform -->
+    <svg class="ecg-wave" viewBox="0 0 1200 120" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="ecgGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+          <stop offset="0%" stop-color="rgba(157,217,250,0)" />
+          <stop offset="35%" stop-color="rgba(72,166,232,0.85)" />
+          <stop offset="70%" stop-color="rgba(45,212,191,0.85)" />
+          <stop offset="100%" stop-color="rgba(45,212,191,0)" />
+        </linearGradient>
+      </defs>
+      <path class="ecg-path" d="M0,60 L260,60 L280,60 L292,38 L305,82 L318,16 L332,102 L344,50 L356,60 L650,60 L670,60 L682,38 L695,82 L708,16 L722,102 L734,50 L746,60 L1200,60" fill="none" stroke="url(#ecgGrad)" stroke-width="2.2" />
+    </svg>
+
+    <canvas id="neuralCanvas" style="position:absolute;inset:0;width:100%;height:100%;opacity:0.75;pointer-events:none;"></canvas>
+
+    <!-- Subtle Top Breadcrumb Inside Stage -->
+    <div class="stage-top-meta">
+      <nav class="breadcrumb-pill" aria-label="Breadcrumb">
+        <a href="../../index.html">Home</a>
+        <span aria-hidden="true">/</span>
+        <span>AI Lab</span>
+        <span aria-hidden="true">/</span>
+        <strong style="color:#ffffff;">eCREAM Leaderboard</strong>
+      </nav>
+      <span class="breadcrumb-pill" style="font-family:'JetBrains Mono',monospace;">
+        <span class="live-dot"></span> HUGGING FACE SPACE
+      </span>
+    </div>
+
+    <!-- SCENE 1 (0.0s - 3.5s): THE HOOK & eCREAM EMBLEM -->
+    <div id="scene-1" class="scene active">
+      <div id="s1-kicker" class="stagger-item s1-kicker">
+        <span class="live-dot"></span>
+        <span>MULTILINGUAL CLINICAL &amp; HEALTHCARE AI</span>
+      </div>
+
+      <h1 id="s1-headline" class="stagger-item s1-headline">
+        Benchmarking <span class="gradient-clinical-text">Clinical Intelligence</span>
+      </h1>
+
+      <p id="s1-sub" class="stagger-item s1-subtitle">
+        Evaluating Large Language Models on Multilingual Clinical Reasoning, Medical QA &amp; Electronic Case Report Forms
+      </p>
+
+      <div id="s1-badge" class="stagger-item glass-panel ecream-emblem-card">
+        <div class="emblem-icon-box">
+          <div class="pulse-ring"></div>
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M22 12h-4l-3 9L9 3l-3 9H2"/>
+          </svg>
+        </div>
+        <div>
+          <div style="display:flex;align-items:center;gap:0.5rem;flex-wrap:wrap;">
+            <strong style="font-size:1.15rem;color:#ffffff;">eCREAM — Medical LLM Leaderboard</strong>
+            <span style="font-family:'JetBrains Mono',monospace;font-size:0.7rem;padding:0.15rem 0.5rem;border-radius:6px;background:rgba(45,212,191,0.2);color:#5eead4;border:1px solid rgba(45,212,191,0.35);">LIVE</span>
+          </div>
+          <div style="font-family:'JetBrains Mono',monospace;font-size:0.78rem;color:#9dd9fa;margin-top:2px;">
+            EN • IT • ES • Clinical NLP &amp; CRF Evaluation Suite
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCENE 2 (3.5s - 9.2s): LIVE MEDICAL RANKINGS -->
+    <div id="scene-2" class="scene">
+      <div class="scene-header">
+        <div class="scene-eyebrow">eCREAM Clinical Benchmark Rankings</div>
+        <h2 class="scene-title">Multilingual Medical &amp; Clinical Evaluation</h2>
+      </div>
+
+      <div class="glass-panel lb-card">
+        <div class="lb-head">
+          <div>Rank</div>
+          <div>Medical LLM</div>
+          <div class="lb-domains-col">Clinical Domains</div>
+          <div style="text-align:right;">eCREAM Score</div>
+        </div>
+
+        <!-- #1 MedGemma-27B -->
+        <div id="lb-row-1" class="stagger-item lb-row glass-card-highlight">
+          <div>
+            <span class="rank-badge rank-1" title="Rank #1">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <path d="M5 16L3 5l5.5 5L12 4l3.5 6L21 5l-2 11H5zm14 3c0 .6-.4 1-1 1H6c-.6 0-1-.4-1-1v-1h14v1z"/>
+              </svg>
+            </span>
+          </div>
+          <div>
+            <div style="font-weight:700;color:#ffffff;font-size:0.98rem;">MedGemma-27B</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#b5dff7;">EN • IT • ES • Clinical Reasoning</div>
+          </div>
+          <div class="lb-domains-col">
+            <span class="domain-tag">MedQA</span>
+            <span class="domain-tag">CRF Filling</span>
+            <span class="domain-tag">Clinical NER</span>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-family:'JetBrains Mono',monospace;font-weight:700;color:#9dd9fa;font-size:1rem;">
+              <span id="score-1">0.0</span>%
+            </div>
+            <div class="score-bar-track">
+              <div id="bar-1" class="score-bar-fill" style="background:linear-gradient(90deg,#48a6e8,#2dd4bf);"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- #2 MMed-Llama-3-8B -->
+        <div id="lb-row-2" class="stagger-item lb-row">
+          <div><span class="rank-badge rank-2">#2</span></div>
+          <div>
+            <div style="font-weight:600;color:#f1f5f9;font-size:0.95rem;">MMed-Llama-3-8B</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#9dd9fa;">Multilingual Medical QA • NER</div>
+          </div>
+          <div class="lb-domains-col">
+            <span class="domain-tag">Multilingual QA</span>
+            <span class="domain-tag">Clinical NER</span>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-family:'JetBrains Mono',monospace;font-weight:700;color:#cbe8fa;font-size:0.95rem;">
+              <span id="score-2">0.0</span>%
+            </div>
+            <div class="score-bar-track">
+              <div id="bar-2" class="score-bar-fill" style="background:linear-gradient(90deg,#9dd9fa,#45a5e6);"></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- #3 Llama3.1-Aloe-Beta-8B -->
+        <div id="lb-row-3" class="stagger-item lb-row">
+          <div><span class="rank-badge rank-3">#3</span></div>
+          <div>
+            <div style="font-weight:600;color:#f1f5f9;font-size:0.95rem;">Llama3.1-Aloe-Beta-8B</div>
+            <div style="font-family:'JetBrains Mono',monospace;font-size:0.72rem;color:#9dd9fa;">Healthcare Alignment • EN / ES</div>
+          </div>
+          <div class="lb-domains-col">
+            <span class="domain-tag">MedQA</span>
+            <span class="domain-tag">EN / IT / ES</span>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-family:'JetBrains Mono',monospace;font-weight:700;color:#5eead4;font-size:0.95rem;">
+              <span id="score-3">0.0</span>%
+            </div>
+            <div class="score-bar-track">
+              <div id="bar-3" class="score-bar-fill" style="background:linear-gradient(90deg,#2dd4bf,#45a5e6);"></div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCENE 3 (9.2s - 13.8s): THREE CLINICAL VALUE CARDS -->
+    <div id="scene-3" class="scene">
+      <div class="scene-header">
+        <div class="scene-eyebrow">Why eCREAM Stands Apart</div>
+        <h2 class="scene-title">Rigorous Evaluation for Trustworthy Medical AI</h2>
+      </div>
+
+      <div class="vp-grid">
+        <div id="vp-card-1" class="stagger-item glass-panel vp-card">
+          <div class="vp-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2"/>
+              <rect x="8" y="2" width="8" height="4" rx="1"/>
+              <path d="M9 14l2 2 4-4"/>
+            </svg>
+          </div>
+          <h3 style="margin:0 0 0.45rem;font-size:1.05rem;color:#ffffff;">Clinical Fidelity &amp; CRF</h3>
+          <p style="margin:0;font-size:0.88rem;color:#d6e9f8;line-height:1.5;">
+            Structured extraction for Electronic Case Report Forms (eCRF), clinical NER, and emergency medicine documentation.
+          </p>
+        </div>
+
+        <div id="vp-card-2" class="stagger-item glass-panel vp-card">
+          <div class="vp-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="10"/>
+              <line x1="2" y1="12" x2="22" y2="12"/>
+              <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z"/>
+            </svg>
+          </div>
+          <h3 style="margin:0 0 0.45rem;font-size:1.05rem;color:#ffffff;">Multilingual Healthcare</h3>
+          <p style="margin:0;font-size:0.88rem;color:#d6e9f8;line-height:1.5;">
+            Cross-lingual clinical benchmarking across English, Italian, and Spanish medical corpora for equitable healthcare AI.
+          </p>
+        </div>
+
+        <div id="vp-card-3" class="stagger-item glass-panel vp-card">
+          <div class="vp-icon">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>
+              <path d="m9 12 2 2 4-4"/>
+            </svg>
+          </div>
+          <h3 style="margin:0 0 0.45rem;font-size:1.05rem;color:#ffffff;">Open &amp; Reproducible</h3>
+          <p style="margin:0;font-size:0.88rem;color:#d6e9f8;line-height:1.5;">
+            Transparent, standardized evaluation pipelines hosted openly on Hugging Face for reproducible clinical NLP research.
+          </p>
+        </div>
+      </div>
+    </div>
+
+    <!-- SCENE 4 (13.8s - 18.5s): CALL TO ACTION -->
+    <div id="scene-4" class="scene" style="text-align:center;">
+      <div id="s4-pill" class="stagger-item s1-kicker">
+        <span class="live-dot"></span>
+        <span>eCREAM — MEDICAL LLM LEADERBOARD • HUGGING FACE</span>
+      </div>
+
+      <h2 id="s4-title" class="stagger-item s1-headline">
+        Explore the <span class="gradient-clinical-text">eCREAM Leaderboard</span>
+      </h2>
+
+      <p id="s4-sub" class="stagger-item s1-subtitle">
+        Inspect full model metrics across MedQA, Clinical NER, and CRF Filling, or submit your medical LLM for standardized clinical evaluation.
+      </p>
+
+      <div id="s4-actions" class="stagger-item cta-group">
+        <a href="https://huggingface.co/spaces/saeedfarzi/trail_leaderboard" target="_blank" rel="noopener noreferrer" class="btn-hero-primary">
+          <span>Explore Live Leaderboard ↗</span>
+        </a>
+        <button type="button" onclick="openEmbedModal()" class="glass-panel btn-hero-secondary">
+          <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="16 18 22 12 16 6"></polyline>
+            <polyline points="8 6 2 12 8 18"></polyline>
+          </svg>
+          <span>Copy Embed Snippet</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Hidden Studio Control Bar (Toggle with 'C' or ?controls=true) -->
+    <div id="controlBar" class="glass-panel" role="region" aria-label="Animation playback controls">
+      <button type="button" onclick="togglePlay()" class="ctrl-btn" title="Play / Pause (Space)" aria-label="Play or Pause">
+        <span id="playStateIcon">❚❚</span>
+      </button>
+      <button type="button" onclick="replayAnimation()" class="ctrl-btn" title="Replay" aria-label="Replay">
+        ↺
+      </button>
+      <input id="scrubber" type="range" min="0" max="18.5" step="0.05" value="0" style="flex:1;accent-color:#48a6e8;cursor:pointer;" aria-label="Animation Timeline">
+      <span id="timeDisplay" style="font-family:'JetBrains Mono',monospace;font-size:0.75rem;color:#cbe8fa;white-space:nowrap;">00.0s / 18.5s</span>
+    </div>
+
+    <!-- Subtle Scene Progress Dots -->
+    <div class="stage-dots-bar" aria-label="Animation scenes">
+      <button type="button" class="scene-dot active" data-scene="1" onclick="jumpToTime(0.2)" title="Scene 1: Overview"></button>
+      <button type="button" class="scene-dot" data-scene="2" onclick="jumpToTime(3.7)" title="Scene 2: Model Rankings"></button>
+      <button type="button" class="scene-dot" data-scene="3" onclick="jumpToTime(9.4)" title="Scene 3: Clinical Benchmarks"></button>
+      <button type="button" class="scene-dot" data-scene="4" onclick="jumpToTime(14.0)" title="Scene 4: Launch Space"></button>
+    </div>
+  </section>
+
+  <!-- ==========================================================================
+       HARMONIZED BENCHMARK OVERVIEW & LAUNCH SECTIONS BELOW ANIMATION
+  ========================================================================== -->
+  <div class="page-container">
+
+    <!-- Direct Hugging Face Space Launch Bar -->
+    <section class="launch-banner" aria-labelledby="launch-heading">
+      <div>
+        <h2 id="launch-heading">eCREAM — Medical LLM Leaderboard (Live Interactive Space)</h2>
+        <p>
+          Developed within the European Clinical Research Alliance for Emergency Medicine (eCREAM) at FBK by Dr. Saeed Farzi to provide standardized, transparent benchmarking for clinical language models.
+        </p>
+      </div>
+      <div class="launch-actions">
+        <a href="https://huggingface.co/spaces/saeedfarzi/trail_leaderboard" target="_blank" rel="noopener noreferrer" class="btn-site-primary">
+          <span>Open Hugging Face Space</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+        <a href="https://huggingface.co/datasets?author=saeedfarzi&amp;sort=modified" target="_blank" rel="noopener noreferrer" class="btn-site-outline">
+          <span>Inspect Benchmark Datasets</span>
+          <span aria-hidden="true">↗</span>
+        </a>
+      </div>
+    </section>
+
+    <!-- Evaluation Tasks & Benchmark Suite -->
+    <section aria-labelledby="tasks-heading">
+      <h2 id="tasks-heading" class="section-heading">Clinical Evaluation Suite &amp; Tasks</h2>
+      <div class="project-grid">
+        <article class="project-card">
+          <div>
+            <span class="card-badge">TASK 01 • eCRF EXTRACTION</span>
+            <h3>Electronic Case Report Form (CRF) Filling</h3>
+            <p>
+              Measures model accuracy in extracting structured clinical variables, vital signs, and emergency care timelines from unstructured hospital discharge notes.
+            </p>
+          </div>
+        </article>
+
+        <article class="project-card">
+          <div>
+            <span class="card-badge">TASK 02 • CLINICAL QA</span>
+            <h3>Multilingual Medical Question Answering</h3>
+            <p>
+              Evaluates diagnostic reasoning and evidence-based medical knowledge across English, Italian, and Spanish clinical examination and emergency medicine benchmarks.
+            </p>
+          </div>
+        </article>
+
+        <article class="project-card">
+          <div>
+            <span class="card-badge">TASK 03 • ENTITY RECOGNITION</span>
+            <h3>Clinical NER &amp; Relation Extraction</h3>
+            <p>
+              Assesses fine-grained identification of disorders, medications, dosages, anatomical sites, and temporal clinical relations in real-world patient records.
+            </p>
+          </div>
+        </article>
+
+        <article class="project-card">
+          <div>
+            <span class="card-badge">TASK 04 • TRUSTWORTHY AI</span>
+            <h3>Clinical Safety &amp; Calibration</h3>
+            <p>
+              Examines hallucination resistance, factual grounding, and cross-lingual consistency to support safe deployment in clinical decision-support workflows.
+            </p>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <!-- Related AI Lab & Research Links -->
+    <section aria-labelledby="related-heading">
+      <h2 id="related-heading" class="section-heading">Related AI Lab Initiatives</h2>
+      <div class="project-grid">
+        <a class="project-card" href="../../ai-lab/in-silico-clinical-trial-lab/index.html">
+          <div>
+            <span class="card-badge">AI LAB • SIMULATION</span>
+            <h3>In Silico Clinical Trial Lab →</h3>
+            <p>
+              A simulation environment leveraging synthetic patient cohorts and human digital twins for comparative clinical model evaluation.
+            </p>
+          </div>
+        </a>
+
+        <a class="project-card" href="../../research/medical-llms/index.html">
+          <div>
+            <span class="card-badge">RESEARCH AREA</span>
+            <h3>Medical Large Language Models →</h3>
+            <p>
+              Explore publications, methodologies, and domain adaptation frameworks for clinical and biomedical foundation models.
+            </p>
+          </div>
+        </a>
+      </div>
+    </section>
+
+  </div>
+</main>
+
+<!-- ==========================================================================
+     HARMONIZED SITE FOOTER
+========================================================================== -->
+<footer class="site-footer">
+  <div class="footer-inner">
+    <div>
+      <strong style="color:#ffffff;font-size:1rem;">Dr. Saeed Farzi</strong>
+      <div style="font-size:0.85rem;margin-top:0.2rem;color:#b5dff7;">
+        International Medical AI Specialist • IEEE Senior Member
+      </div>
+    </div>
+    <nav class="footer-links" aria-label="Footer navigation">
+      <a href="../../index.html">Home</a>
+      <a href="../../research/medical-llms/index.html">Medical LLMs</a>
+      <a href="../../publications/all/index.html">Publications</a>
+      <a href="https://huggingface.co/spaces/saeedfarzi/trail_leaderboard" target="_blank" rel="noopener noreferrer">eCREAM Space ↗</a>
+      <a href="../../contact/index.html">Contact</a>
+    </nav>
+  </div>
+</footer>
+
+<!-- ==========================================================================
+     EMBED SNIPPET MODAL (ACCESSIBLE VIA SCENE 4 OR 'E' KEY)
+========================================================================== -->
+<div id="embedModal" role="dialog" aria-modal="true" aria-labelledby="embedModalTitle">
+  <div class="modal-card">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:0.75rem;">
+      <h3 id="embedModalTitle" style="margin:0;font-size:1.1rem;color:#ffffff;">Embed eCREAM Hero Animation</h3>
+      <button type="button" onclick="closeEmbedModal()" class="ctrl-btn" aria-label="Close modal">✕</button>
+    </div>
+    <p style="margin:0 0 0.85rem;font-size:0.85rem;color:#cbe8fa;">
+      Copy this responsive snippet to embed the eCREAM — Medical LLM Leaderboard animation on any webpage:
+    </p>
+    <pre id="iframeCodeBox" class="modal-code">&lt;div style="position:relative;width:100%;height:560px;border-radius:16px;overflow:hidden;"&gt;
+  &lt;iframe
+    src="https://saeedfarzi.org/ai-lab/medical-llm-leaderboard/index.html"
+    title="eCREAM — Medical LLM Leaderboard"
+    style="width:100%;height:100%;border:none;"
+    loading="lazy"&gt;
+  &lt;/iframe&gt;
+&lt;/div&gt;</pre>
+    <div style="display:flex;justify-content:flex-end;gap:0.65rem;margin-top:1rem;">
+      <button type="button" id="copySnippetBtn" onclick="copyIframeSnippet()" class="btn-hero-primary" style="padding:0.65rem 1.2rem;font-size:0.85rem;border:none;cursor:pointer;">
+        Copy Snippet
+      </button>
+    </div>
+  </div>
+</div>
+
+<!-- ==========================================================================
+     INTERACTIVE NAVIGATION, CHOREOGRAPHY & PARTICLE CANVAS SCRIPT
+========================================================================== -->
+<script>
+  // 1. Upper Navigation Dropdown & Mobile Menu Behavior
+  (function initNavigation() {
+    const mobileBtn = document.getElementById('mobileMenuBtn');
+    const nav = document.getElementById('navigation');
+    const dropdowns = Array.from(document.querySelectorAll('details.dropdown'));
+
+    if (mobileBtn && nav) {
+      mobileBtn.addEventListener('click', () => {
+        const expanded = mobileBtn.getAttribute('aria-expanded') === 'true';
+        mobileBtn.setAttribute('aria-expanded', String(!expanded));
+        nav.classList.toggle('open');
+      });
+    }
+
+    // Close other dropdowns when one opens & close on outside click
+    dropdowns.forEach(dd => {
+      dd.addEventListener('toggle', () => {
+        if (dd.open) {
+          dropdowns.forEach(other => {
+            if (other !== dd) other.removeAttribute('open');
+          });
+        }
+      });
+    });
+
+    document.addEventListener('click', (e) => {
+      if (!e.target.closest('details.dropdown')) {
+        dropdowns.forEach(dd => dd.removeAttribute('open'));
+      }
+    });
+  })();
+
+  // 2. 18.5-Second eCREAM Promotional Hero Choreography Engine
+  const TOTAL_DURATION = 18.5;
+  let currentTime = 0;
+  let isPlaying = true;
+  let lastTimestamp = null;
+  let activeSceneIndex = 0;
+  let leaderboardAnimated = false;
+
+  const scrubber = document.getElementById('scrubber');
+  const timeDisplay = document.getElementById('timeDisplay');
+  const playStateIcon = document.getElementById('playStateIcon');
+  const controlBar = document.getElementById('controlBar');
+
+  // Show control bar only if ?controls=true is explicitly passed in URL
+  const urlParams = new URLSearchParams(window.location.search);
+  if (urlParams.get('controls') === 'true') {
+    controlBar.classList.add('visible');
+  }
+
+  function toggleControlsBar() {
+    controlBar.classList.toggle('visible');
+  }
+
+  const scenes = [
+    { id: 'scene-1', start: 0.0, end: 3.5 },
+    { id: 'scene-2', start: 3.5, end: 9.2 },
+    { id: 'scene-3', start: 9.2, end: 13.8 },
+    { id: 'scene-4', start: 13.8, end: 18.5 }
+  ];
+
+  function setStaggerVisible(ids, visible) {
+    ids.forEach((id, idx) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (visible) {
+        setTimeout(() => el.classList.add('visible'), idx * 200);
+      } else {
+        el.classList.remove('visible');
+      }
+    });
+  }
+
+  function animateNumber(elementId, target, durationMs) {
+    const el = document.getElementById(elementId);
+    if (!el) return;
+    const startTime = performance.now();
+    function step(now) {
+      const progress = Math.min((now - startTime) / durationMs, 1);
+      const eased = 1 - Math.pow(1 - progress, 3);
+      el.textContent = (target * eased).toFixed(1);
+      if (progress < 1) requestAnimationFrame(step);
+    }
+    requestAnimationFrame(step);
+  }
+
+  function triggerSceneEnter(sceneNum) {
+    if (sceneNum === 1) {
+      setStaggerVisible(['s1-kicker', 's1-headline', 's1-sub', 's1-badge'], true);
+    } else if (sceneNum === 2) {
+      ['lb-row-3', 'lb-row-2', 'lb-row-1'].forEach((rowId, i) => {
+        const el = document.getElementById(rowId);
+        if (el) setTimeout(() => el.classList.add('visible'), i * 320);
+      });
+
+      if (!leaderboardAnimated) {
+        leaderboardAnimated = true;
+        setTimeout(() => {
+          document.getElementById('bar-3').style.width = '78.5%';
+          animateNumber('score-3', 78.5, 1550);
+        }, 220);
+        setTimeout(() => {
+          document.getElementById('bar-2').style.width = '81.9%';
+          animateNumber('score-2', 81.9, 1700);
+        }, 500);
+        setTimeout(() => {
+          document.getElementById('bar-1').style.width = '86.4%';
+          animateNumber('score-1', 86.4, 1900);
+        }, 780);
+      }
+    } else if (sceneNum === 3) {
+      setStaggerVisible(['vp-card-1', 'vp-card-2', 'vp-card-3'], true);
+    } else if (sceneNum === 4) {
+      setStaggerVisible(['s4-pill', 's4-title', 's4-sub', 's4-actions'], true);
+    }
+  }
+
+  function resetAllScenes() {
+    leaderboardAnimated = false;
+    [
+      's1-kicker', 's1-headline', 's1-sub', 's1-badge',
+      'lb-row-1', 'lb-row-2', 'lb-row-3',
+      'vp-card-1', 'vp-card-2', 'vp-card-3',
+      's4-pill', 's4-title', 's4-sub', 's4-actions'
+    ].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.remove('visible');
+    });
+
+    ['bar-1', 'bar-2', 'bar-3'].forEach(id => {
+      const b = document.getElementById(id);
+      if (b) b.style.width = '0%';
+    });
+    ['score-1', 'score-2', 'score-3'].forEach(id => {
+      const s = document.getElementById(id);
+      if (s) s.textContent = '0.0';
+    });
+  }
+
+  function updateSceneState(t) {
+    let currentIdx = 1;
+    for (let i = 0; i < scenes.length; i++) {
+      if (t >= scenes[i].start && t < scenes[i].end) {
+        currentIdx = i + 1;
+        break;
+      }
+    }
+
+    if (currentIdx !== activeSceneIndex) {
+      activeSceneIndex = currentIdx;
+
+      scenes.forEach((sc, idx) => {
+        const el = document.getElementById(sc.id);
+        const num = idx + 1;
+        if (num === activeSceneIndex) {
+          el.classList.remove('exiting');
+          el.classList.add('active');
+        } else if (num < activeSceneIndex) {
+          el.classList.remove('active');
+          el.classList.add('exiting');
+        } else {
+          el.classList.remove('active', 'exiting');
+        }
+      });
+
+      document.querySelectorAll('.scene-dot').forEach(dot => {
+        const dotScene = parseInt(dot.getAttribute('data-scene'), 10);
+        dot.classList.toggle('active', dotScene === activeSceneIndex);
+      });
+
+      triggerSceneEnter(activeSceneIndex);
+    }
+  }
+
+  function animationLoop(timestamp) {
+    if (!lastTimestamp) lastTimestamp = timestamp;
+    const deltaSec = (timestamp - lastTimestamp) / 1000;
+    lastTimestamp = timestamp;
+
+    if (isPlaying) {
+      currentTime += deltaSec;
+      if (currentTime >= TOTAL_DURATION) {
+        currentTime = 0;
+        resetAllScenes();
+        activeSceneIndex = 0;
+      }
+      scrubber.value = currentTime.toFixed(2);
+      timeDisplay.textContent = `${currentTime.toFixed(1).padStart(4, '0')}s / ${TOTAL_DURATION.toFixed(1)}s`;
+      updateSceneState(currentTime);
+    }
+
+    requestAnimationFrame(animationLoop);
+  }
+
+  function togglePlay() {
+    isPlaying = !isPlaying;
+    lastTimestamp = performance.now();
+    playStateIcon.textContent = isPlaying ? '❚❚' : '▶';
+  }
+
+  function replayAnimation() {
+    resetAllScenes();
+    activeSceneIndex = 0;
+    currentTime = 0;
+    isPlaying = true;
+    lastTimestamp = performance.now();
+    playStateIcon.textContent = '❚❚';
+    updateSceneState(0);
+  }
+
+  function jumpToTime(seconds) {
+    resetAllScenes();
+    activeSceneIndex = 0;
+    currentTime = Math.max(0, Math.min(TOTAL_DURATION - 0.05, seconds));
+    scrubber.value = currentTime.toFixed(2);
+    timeDisplay.textContent = `${currentTime.toFixed(1).padStart(4, '0')}s / ${TOTAL_DURATION.toFixed(1)}s`;
+    updateSceneState(currentTime);
+  }
+
+  scrubber.addEventListener('input', (e) => {
+    jumpToTime(parseFloat(e.target.value));
+  });
+
+  // Keyboard shortcuts: Space (play/pause), C (controls), E (embed modal), Escape
+  window.addEventListener('keydown', (e) => {
+    const modal = document.getElementById('embedModal');
+    const modalOpen = modal.classList.contains('open');
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA') return;
+
+    if (e.code === 'Space' && !modalOpen) {
+      e.preventDefault();
+      togglePlay();
+    } else if (e.key.toLowerCase() === 'c' && !modalOpen && !e.metaKey && !e.ctrlKey) {
+      e.preventDefault();
+      toggleControlsBar();
+    } else if (e.key.toLowerCase() === 'e' && !modalOpen && !e.metaKey && !e.ctrlKey) {
+      e.preventDefault();
+      openEmbedModal();
+    } else if (e.key === 'Escape' && modalOpen) {
+      closeEmbedModal();
+    }
+  });
+
+  // 3. Embed Modal Utilities
+  function openEmbedModal() {
+    document.getElementById('embedModal').classList.add('open');
+  }
+
+  function closeEmbedModal() {
+    document.getElementById('embedModal').classList.remove('open');
+  }
+
+  document.getElementById('embedModal').addEventListener('click', (e) => {
+    if (e.target.id === 'embedModal') closeEmbedModal();
+  });
+
+  function copyIframeSnippet() {
+    const codeText = document.getElementById('iframeCodeBox').innerText;
+    const textarea = document.createElement('textarea');
+    textarea.value = codeText;
+    document.body.appendChild(textarea);
+    textarea.select();
+    try {
+      document.execCommand('copy');
+      const btn = document.getElementById('copySnippetBtn');
+      const orig = btn.textContent;
+      btn.textContent = 'Copied!';
+      setTimeout(() => { btn.textContent = orig; }, 2000);
+    } catch (err) {
+      console.error('Copy failed', err);
+    }
+    document.body.removeChild(textarea);
+  }
+
+  // 4. Clinical Network Particle Canvas
+  const canvas = document.getElementById('neuralCanvas');
+  const ctx = canvas.getContext('2d');
+  let particles = [];
+  let width = 0;
+  let height = 0;
+
+  function resizeCanvas() {
+    const stage = canvas.parentElement;
+    width = canvas.width = stage.clientWidth || window.innerWidth;
+    height = canvas.height = stage.clientHeight || 560;
+    initParticles();
+  }
+
+  function initParticles() {
+    const count = Math.min(Math.floor((width * height) / 18000), 55);
+    particles = [];
+    for (let i = 0; i < count; i++) {
+      particles.push({
+        x: Math.random() * width,
+        y: Math.random() * height,
+        vx: (Math.random() - 0.5) * 0.26,
+        vy: (Math.random() - 0.5) * 0.26,
+        radius: Math.random() * 1.8 + 0.8,
+        color: Math.random() > 0.5 ? 'rgba(157, 217, 250, 0.55)' : 'rgba(45, 212, 191, 0.5)'
+      });
+    }
+  }
+
+  function drawParticles() {
+    ctx.clearRect(0, 0, width, height);
+    for (let i = 0; i < particles.length; i++) {
+      const p = particles[i];
+      p.x += p.vx;
+      p.y += p.vy;
+      if (p.x < 0 || p.x > width) p.vx *= -1;
+      if (p.y < 0 || p.y > height) p.vy *= -1;
+
+      ctx.beginPath();
+      ctx.arc(p.x, p.y, p.radius, 0, Math.PI * 2);
+      ctx.fillStyle = p.color;
+      ctx.fill();
+
+      for (let j = i + 1; j < particles.length; j++) {
+        const p2 = particles[j];
+        const dx = p.x - p2.x;
+        const dy = p.y - p2.y;
+        const dist = Math.sqrt(dx * dx + dy * dy);
+        if (dist < 130) {
+          ctx.beginPath();
+          ctx.moveTo(p.x, p.y);
+          ctx.lineTo(p2.x, p2.y);
+          const alpha = (1 - dist / 130) * 0.16;
+          ctx.strokeStyle = `rgba(157, 217, 250, ${alpha})`;
+          ctx.lineWidth = 1;
+          ctx.stroke();
+        }
+      }
+    }
+    requestAnimationFrame(drawParticles);
+  }
+
+  window.addEventListener('resize', resizeCanvas);
+
+  window.onload = function () {
+    resizeCanvas();
+    drawParticles();
+    updateSceneState(0);
+    requestAnimationFrame(animationLoop);
+  };
+</script>
+</body>
+</html>

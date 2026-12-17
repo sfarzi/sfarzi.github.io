@@ -1,0 +1,167 @@
+PASS: Homepage headline
+PASS: No default status ribbon
+PASS: Three purpose icons
+PASS: Three outcome branches
+PASS: Homepage animation
+PASS: Digital twin explained first
+PASS: Animation scene 1
+PASS: Animation scene 2
+PASS: Animation scene 3
+PASS: Animation scene 4
+PASS: Animation scene 5
+PASS: Replay returns to first scene
+PASS: Play is controllable
+PASS: Pause stops film
+PASS: why defaults to overview, no technical pane
+PASS: why has no persistent depth selector
+PASS: claims defaults to overview, no technical pane
+PASS: claims has no persistent depth selector
+PASS: realities defaults to overview, no technical pane
+PASS: realities has no persistent depth selector
+PASS: workflow defaults to overview, no technical pane
+PASS: workflow has no persistent depth selector
+PASS: Factual path opens
+PASS: Deeper explanation opens
+PASS: Formal factual path
+PASS: Five family tiles only
+PASS: Family 1 opens 2 claims
+PASS: Family 2 opens 2 claims
+PASS: Family 3 opens 1 claims
+PASS: Family 4 opens 3 claims
+PASS: Family 5 opens 1 claims
+PASS: ITE requirement
+PASS: Claim lens state
+PASS: Three circles only at overview
+PASS: Observed opens without technical standards
+PASS: Observed qualification wall
+PASS: High-risk filter
+PASS: Search filter
+PASS: Nested standard
+PASS: Browser back restores filter
+PASS: observed 12 standards
+PASS: observed standard 1
+PASS: observed standard 2
+PASS: observed standard 3
+PASS: observed standard 4
+PASS: observed standard 5
+PASS: observed standard 6
+PASS: observed standard 7
+PASS: observed standard 8
+PASS: observed standard 9
+PASS: observed standard 10
+PASS: observed standard 11
+PASS: observed standard 12
+PASS: virtual 12 standards
+PASS: virtual standard 1
+PASS: virtual standard 2
+PASS: virtual standard 3
+PASS: virtual standard 4
+PASS: virtual standard 5
+PASS: virtual standard 6
+PASS: virtual standard 7
+PASS: virtual standard 8
+PASS: virtual standard 9
+PASS: virtual standard 10
+PASS: virtual standard 11
+PASS: virtual standard 12
+PASS: knowledge 11 standards
+PASS: knowledge standard 1
+PASS: knowledge standard 2
+PASS: knowledge standard 3
+PASS: knowledge standard 4
+PASS: knowledge standard 5
+PASS: knowledge standard 6
+PASS: knowledge standard 7
+PASS: knowledge standard 8
+PASS: knowledge standard 9
+PASS: knowledge standard 10
+PASS: knowledge standard 11
+PASS: Formal claim CC-O
+PASS: Formal claim CC-T
+PASS: Formal claim CC-ATE
+PASS: Formal claim CC-CATE
+PASS: Formal claim CC-ITE
+PASS: Formal claim CC-STR
+PASS: Formal claim CC-PS
+PASS: Formal claim CC-ATTR
+PASS: Formal claim CC-V
+PASS: Formal assumption A1
+PASS: Formal assumption A2
+PASS: Formal assumption A3
+PASS: Formal assumption A4
+PASS: Formal assumption A5
+PASS: Formal assumption A6
+PASS: Six stages
+PASS: Direct Pass explanation
+PASS: Direct Fail explanation
+PASS: Direct Indeterminate explanation
+PASS: All five reasons on workflow page
+PASS: Reason explanations expand
+PASS: Formal stage registration
+PASS: Formal stage factual
+PASS: Formal stage plausibility
+PASS: Formal stage falsification
+PASS: Formal stage audit
+PASS: Formal stage decision
+PASS: Child stage navigation
+PASS: Decision ledger hidden at Level 1
+PASS: ITE ledger includes Virtual
+PASS: All P → Pass
+PASS: Fail overrides
+PASS: Unresolved → Indeterminate
+PASS: Example starts with one question
+PASS: Example first view no scenario options or calculation
+PASS: Example shows all six CPC stages
+PASS: Registration highlighted
+PASS: Next story stage
+PASS: Example details open
+PASS: New stage resets detail
+PASS: Current example stage 1
+PASS: Current example stage 2
+PASS: Current example stage 3
+PASS: Current example stage 4
+PASS: Current example stage 5
+PASS: Current example stage 6
+PASS: Replay baseline → Pass
+PASS: Replay width → Indeterminate
+PASS: Separate width and exclusion tests
+PASS: Replay assumption → Indeterminate
+PASS: Replay contradiction → Fail
+PASS: Four foundations visual cards
+PASS: Five reason tiles
+PASS: 360px no overflow: home
+PASS: 360px no overflow: why
+PASS: 360px no overflow: claims
+PASS: 360px no overflow: claims?node=CC-ITE&depth=3
+PASS: 360px no overflow: realities
+PASS: 360px no overflow: realities?node=observed&depth=2
+PASS: 360px no overflow: workflow
+PASS: 360px no overflow: workflow?node=decision&depth=2
+PASS: 360px no overflow: example
+PASS: 360px no overflow: example?scenario=width&step=5&depth=1
+PASS: 360px no overflow: foundations
+PASS: 768px no overflow: home
+PASS: 768px no overflow: why
+PASS: 768px no overflow: claims
+PASS: 768px no overflow: claims?node=CC-ITE&depth=3
+PASS: 768px no overflow: realities
+PASS: 768px no overflow: realities?node=observed&depth=2
+PASS: 768px no overflow: workflow
+PASS: 768px no overflow: workflow?node=decision&depth=2
+PASS: 768px no overflow: example
+PASS: 768px no overflow: example?scenario=width&step=5&depth=1
+PASS: 768px no overflow: foundations
+PASS: 1440px no overflow: home
+PASS: 1440px no overflow: why
+PASS: 1440px no overflow: claims
+PASS: 1440px no overflow: claims?node=CC-ITE&depth=3
+PASS: 1440px no overflow: realities
+PASS: 1440px no overflow: realities?node=observed&depth=2
+PASS: 1440px no overflow: workflow
+PASS: 1440px no overflow: workflow?node=decision&depth=2
+PASS: 1440px no overflow: example
+PASS: 1440px no overflow: example?scenario=width&step=5&depth=1
+PASS: 1440px no overflow: foundations
+PASS: No runtime errors or network requests
+
+165 browser checks passed.

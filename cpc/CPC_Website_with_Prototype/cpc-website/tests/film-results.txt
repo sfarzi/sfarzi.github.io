@@ -1,0 +1,7 @@
+PASS: timed chapter 2
+PASS: timed chapter 3
+PASS: timed chapter 4
+PASS: timed chapter 5
+PASS: film stops at final frame after 30 seconds
+PASS: pause freezes chapter
+PASS: leaving homepage stops animation
