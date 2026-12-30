@@ -1,0 +1,29 @@
+<section id="enrolment-diagrams" class="enrolmentDiagrams" aria-label="Enrolment summary diagrams">
+ <div class="title"><h3>Baseline · enrolled participants</h3><span class="hint">{{fmt(chosen[0].length+chosen[1].length)}} total</span></div>
+ <div class="cohortLegend"><span><i style="background:#52677e"></i>Whole cohort</span><span v-for="(t,i) in titles"><i :style="{background:colours[i+1]}"></i>{{t}}</span></div>
+ <p v-if="!fields.length" class="hint">No additional measures selected.</p>
+ <div class="cohortCharts">
+  <article v-for="k in fields" :key="k" class="cohortChart">
+   <h4>{{labels[k]||k}} <small v-if="units[k]">{{units[k]}}</small></h4>
+   <div v-for="(s,i) in charts[k]" :key="i" class="cohortChartRow">
+    <span>{{['Cohort',...titles][i]}}</span>
+    <template v-if="s.n">
+     <svg viewBox="0 0 300 24" role="img" :aria-label="rateKey(k)?fmt(s.percent,1)+' percent coded 1, n='+s.n:'Minimum '+fmt(s.lo,4)+', median '+fmt(s.median,4)+', maximum '+fmt(s.hi,4)+', mean '+fmt(s.mean,4)+', n='+s.n">
+      <template v-if="rateKey(k)"><rect x="10" y="7" width="280" height="10" rx="3" fill="#e6edf3"/><rect x="10" y="7" :width="2.8*s.percent" height="10" rx="3" :fill="colours[i]"/></template>
+      <template v-else>
+       <line :x1="s.xlo" :x2="s.xhi" y1="12" y2="12" :stroke="colours[i]" stroke-width="1.5"/>
+       <line :x1="s.xlo" :x2="s.xlo" y1="6" y2="18" :stroke="colours[i]"/><line :x1="s.xhi" :x2="s.xhi" y1="6" y2="18" :stroke="colours[i]"/>
+       <rect :x="s.xq1" :width="Math.max(1,s.xq3-s.xq1)" y="5" height="14" rx="2" :fill="colours[i]" fill-opacity=".18" :stroke="colours[i]"/>
+       <line :x1="s.xmedian" :x2="s.xmedian" y1="4" y2="20" :stroke="colours[i]" stroke-width="2.5"/>
+       <circle :cx="s.xmean" cy="12" r="3" fill="#23364b" stroke="white"/>
+      </template>
+     </svg>
+     <small>{{rateKey(k)?fmt(s.percent,1)+'%':fmt(s.median,3)}} · n={{fmt(s.n)}}<template v-if="s.missing"> · {{s.missing}} missing</template></small>
+    </template>
+    <small v-else>No values</small>
+   </div>
+   <div v-if="charts[k][0].n&&!rateKey(k)" class="cohortScale"><span>{{fmt(charts[k][0].lo,4)}}</span><span>{{fmt(charts[k][0].hi,4)}}</span></div>
+  </article>
+ </div>
+ <p v-if="fields.length" class="hint">Box: middle 50% · Line: median · Dot: mean · Whiskers: min–max. Binary bars: % coded 1.</p>
+</section>

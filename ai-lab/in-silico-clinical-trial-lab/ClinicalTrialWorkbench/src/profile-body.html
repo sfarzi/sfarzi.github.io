@@ -1,0 +1,18 @@
+<div class="participantBodyPanel">
+ <div class="profileDistHeader"><h4>Participant characteristics</h4><slot/></div>
+ <div class="bodyLayout">
+  <div class="bodyValues leftValues">
+   <button v-for="k in sides[0]" :key="k" :class="{active:field===k}" :aria-pressed="field===k" :data-tip="describe(k)" @click="$emit('pick',k)">
+    <span>{{labels[k]||k}}</span><strong>{{value(k)}}</strong><small v-if="units[k]&&!binary.includes(k)">{{units[k]}}</small>
+   </button>
+  </div>
+  <div class="bodyFigure">
+   <ParticipantFigure :kind="kind" :twin="twin"/>
+  </div>
+  <div class="bodyValues rightValues">
+   <button v-for="k in sides[1]" :key="k" :class="{active:field===k}" :aria-pressed="field===k" :data-tip="describe(k)" @click="$emit('pick',k)">
+    <span>{{labels[k]||k}}</span><strong>{{value(k)}}</strong><small v-if="units[k]&&!binary.includes(k)">{{units[k]}}</small>
+   </button>
+  </div>
+ </div>
+</div>

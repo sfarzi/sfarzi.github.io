@@ -1,0 +1,52 @@
+<div class="profileDistribution" :style="{'--profile-arm':arm===1?'#087d72':'#2267df'}" aria-live="polite" aria-atomic="true">
+ <div class="profileDistHeader">
+  <h4>{{label}}<span v-if="units&&!dist.categorical"> · {{units}}</span></h4>
+  <span v-if="time" :data-tip="'Recorded '+label+' values at '+time+' among enrolled participants in the '+armName+' arm.'">
+   {{armName}} · {{time}} · n = {{fmt(dist.n)}} / {{fmt(total)}}<template v-if="dist.summary[0].missing"> · {{fmt(dist.summary[0].missing)}} missing</template>
+  </span>
+  <span v-else :data-tip="'All baseline records in the '+armName+' source pool, including participants outside this trial.'">{{armName}} pool · n = {{fmt(dist.n)}}<template v-if="dist.summary[0].missing"> · {{fmt(dist.summary[0].missing)}} missing</template></span>
+ </div>
+ <div v-if="!dist.n" class="profileEmpty">{{time?'No recorded values for this arm at '+time+'.':'No baseline values available.'}}</div>
+ <template v-else-if="dist.categorical">
+  <div class="categoryGrid" role="list" :aria-label="label+' category frequencies at '+(time||'baseline')">
+   <div v-for="(name,i) in dist.binNames" :key="i" role="listitem" :class="['categoryCard',{selected:dist.selected===i}]">
+    <span>{{name}}</span><strong>{{display(dist.summary[0].percentages[i])}}%</strong>
+    <small>{{fmt(dist.summary[0].freq[i])}} / {{fmt(dist.n)}}</small>
+    <small v-if="dist.selected===i" class="profileMarkerText">Selected participant</small>
+   </div>
+  </div>
+  <p class="hint" v-if="dist.value==null">Participant value unavailable.</p>
+ </template>
+ <svg v-else-if="chart" class="annotatedViolin" :viewBox="'0 0 '+chart.width+' '+chart.height" role="img" :aria-label="accessibleLabel">
+  <title>{{accessibleLabel}}</title>
+  <g text-anchor="middle" v-for="s in chart.spread" :key="s.key">
+   <text class="statName" :x="s.x" :y="s.y">{{s.label}}<template v-if="s.key==='variance'&&units"> ({{units}}²)</template></text>
+   <text class="statValue" :x="s.x" :y="s.y+19">{{display(violin[s.key])}}</text>
+  </g>
+  <g :transform="'translate(0 '+chart.mid+')'">
+   <g stroke="#d7e2ef" stroke-dasharray="3 4">
+    <line v-for="i in 5" :key="i" :x1="24+(chart.width-48)*(i-1)/4" :x2="24+(chart.width-48)*(i-1)/4" y1="-45" y2="45"/>
+   </g>
+   <path v-if="violin.path" :d="violin.path" :transform="'translate(24 -80) scale('+chart.scale+' 1) translate(-50 0)'" fill="var(--profile-arm)" fill-opacity=".16" stroke="var(--profile-arm)" stroke-width="1.8" vector-effect="non-scaling-stroke"/>
+   <g stroke="var(--profile-arm)" stroke-width="1.7">
+    <line :x1="chart.xLo" :x2="chart.xHi" y1="0" y2="0"/>
+    <line v-for="x in [chart.xLo,chart.xHi]" :x1="x" :x2="x" y1="-9" y2="9"/>
+    <rect :x="chart.xQ1" :width="Math.max(1,chart.xQ3-chart.xQ1)" y="-12" height="24" rx="3" fill="white" fill-opacity=".88"/>
+    <line :x1="chart.xMedian" :x2="chart.xMedian" y1="-14" y2="14" stroke-width="3"/>
+   </g>
+   <circle :cx="chart.xMean" cy="0" r="4.5" fill="#152c45" stroke="white" stroke-width="1.5"><title>Mean {{display(violin.mean)}}</title></circle>
+   <g v-if="chart.marker!=null" stroke="#ad5007">
+    <line :x1="chart.marker" :x2="chart.marker" y1="-51" y2="42" stroke-width="2" stroke-dasharray="4 3"/>
+    <circle :cx="chart.marker" cy="-50" r="5" fill="#b5540a" stroke="white" stroke-width="1.5"/>
+   </g>
+   <text class="participantTag" :x="chart.tagX" y="-65" text-anchor="middle">
+    {{violin.value==null?'Participant value unavailable':'Participant '+display(violin.value)+' · Percentile '+display(violin.rank)}}
+   </text>
+   <g v-for="t in chart.ticks" :key="t.key">
+    <path :d="'M'+t.point+' 15 V45 L'+t.x+' 62 V'+(t.y-chart.mid-15)" fill="none" stroke="#8da1b8" stroke-width="1.1"/>
+    <text class="statName" text-anchor="middle" :x="t.x" :y="t.y-chart.mid">{{t.label}}</text>
+    <text class="statValue" text-anchor="middle" :x="t.x" :y="t.y-chart.mid+19">{{display(violin[t.key])}}</text>
+   </g>
+  </g>
+ </svg>
+</div>

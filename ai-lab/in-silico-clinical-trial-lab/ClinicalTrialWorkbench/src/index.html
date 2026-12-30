@@ -1,0 +1,257 @@
+<!doctype html>
+<html lang="en-GB">
+<head>
+<meta charset="UTF-8">
+<!-- IN SILICO CLINICAL TRIAL WORKBENCH CONFIGURATION
+     Edit this JSON block to initialise the workbench. Each models entry registers
+     one model and active treatment, with control then treatment CSV files.
+     Model count, patient counts and valid assessment visits are derived automatically.
+     visitYears lists available assessment choices in increasing order.
+     defaultAssessmentVisit and defaultHorizon are visit numbers, not months.
+     To add model outputs during a session, use Data sources on the page.
+     Field keys below are the actual CSV column names. -->
+<script id="trial-config" type="application/json">
+{
+  "generators": ["CHDT", "GNet", "CCHDT"],
+  "models": [
+    {
+      "name": "CHDT",
+      "treatment": "Statin",
+      "description": "Counterfactual Human Digital Twin. Replays model-generated patient trajectories under each intervention.",
+      "files": [
+        "./data/placebo.csv",
+        "./data/statin.csv"
+      ],
+      "run": "Seed 100 \u00b7 20261226_105802_041589",
+      "version": "CHDT seed 100 / 20261226_105802_041589"
+    }
+  ],
+  "defaultModel": 0,
+  "control": "Placebo",
+  "activeTreatmentDefault": "Statin",
+  "medicationCodes": [
+    0,
+    1
+  ],
+  "maxPerArm": 100000,
+  "initialTargets": [
+    10,
+    10
+  ],
+  "pageSize": 8,
+  "monthsPerVisit": 12,
+  "visitYears": [
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9
+  ],
+  "defaultAssessmentVisit": 5,
+  "defaultHorizon": 5,
+  "defaultOutcome": "AD",
+  "primaryOutcomes": [
+    "AD",
+    "ADNI_MEM",
+    "ADNI_EF2",
+    "TAU_data",
+    "ABETA",
+    "Ventricles",
+    "Hippocampus",
+    "WholeBrain",
+    "Entorhinal",
+    "Fusiform",
+    "MidTemp"
+  ],
+  "biomarkers": [
+    "subject_age",
+    "ADNI_MEM",
+    "ADNI_EF2",
+    "TAU_data",
+    "ABETA",
+    "Hippocampus",
+    "WholeBrain",
+    "Ventricles",
+    "Entorhinal",
+    "Fusiform",
+    "MidTemp",
+    "ICV",
+    "AD"
+  ],
+  "initialMeasures": [
+    "subject_age",
+    "ADNI_MEM",
+    "ABETA",
+    "Hippocampus",
+    "WholeBrain"
+  ],
+  "defaultPatientMeasure": "subject_age",
+  "defaultRangeFilter": "ADNI_MEM",
+  "distributionBins": 12,
+  "armColours": [
+    "#2267df",
+    "#087d72"
+  ],
+  "binaryFields": [
+    "AD",
+    "medication",
+    "Hypertension",
+    "Diabetes"
+  ],
+  "patientColumns": [
+    "patient_id",
+    "subject_age",
+    "Gender",
+    "Race",
+    "Hypertension",
+    "Diabetes"
+  ],
+  "comorbidities": {
+    "Hypertension": [
+      "hypertension",
+      "HTN",
+      "high_blood_pressure"
+    ],
+    "Diabetes": [
+      "diabetes",
+      "DM",
+      "diabetes_mellitus"
+    ]
+  },
+  "fields": {
+    "patient_id": [
+      "Participant ID",
+      "Unique virtual patient identifier within this arm. Matching suffixes across arms do not identify the same person."
+    ],
+    "arm": [
+      "Arm",
+      "The simulated intervention assigned to this virtual patient."
+    ],
+    "visit": [
+      "Visit",
+      "Visit index. Visit 0 is the baseline record, before follow-up."
+    ],
+    "month": [
+      "Visit month",
+      "Number of months since the baseline visit."
+    ],
+    "Gap": [
+      "Visit gap (months)",
+      "Time in months from the preceding visit. The supplied baseline gap is zero."
+    ],
+    "AD": [
+      "Dementia (modelled flag)",
+      "Modelled dementia status at the specified visit. AD = 1 indicates presence and AD = 0 indicates absence. Status can change between visits. Supplied CHDT flags have unexplained reversions and prevalence jumps; not validated as an endpoint."
+    ],
+    "Gender": [
+      "Gender",
+      "Gender category in the file. Eligibility filters and the patient table use the value at visit 0."
+    ],
+    "Race": [
+      "Race",
+      "Race category as supplied by the model. The table and profile use visit 0 even if a later value differs."
+    ],
+    "subject_age": [
+      "Age",
+      "Simulated patient age in years at the visit. Fractional years are retained in calculations."
+    ],
+    "TAU_data": [
+      "Tau",
+      "Model-generated level of tau, a protein associated with nerve cells. The CSV does not specify an assay or measurement unit."
+    ],
+    "ABETA": [
+      "Amyloid beta",
+      "Model-generated level of amyloid beta, a peptide studied in Alzheimer\u2019s disease. The CSV does not identify the assay, peptide subtype or units."
+    ],
+    "ADNI_MEM": [
+      "Memory score",
+      "Composite cognitive score for memory performance. Values use the model\u2019s score scale, not a percentage."
+    ],
+    "ADNI_EF2": [
+      "Executive function",
+      "Composite score for cognitive skills such as planning and switching between tasks. Values use the model\u2019s score scale."
+    ],
+    "Ventricles": [
+      "Ventricles",
+      "Modelled volume of the fluid-filled cavities in the brain, shown in the source scale."
+    ],
+    "Hippocampus": [
+      "Hippocampus",
+      "Modelled volume of the hippocampus, a brain structure involved in forming memories. Values use the source scale."
+    ],
+    "WholeBrain": [
+      "Whole brain",
+      "Modelled whole-brain volume. This differs from the volume of the space inside the skull."
+    ],
+    "Entorhinal": [
+      "Entorhinal cortex",
+      "Modelled volume of the entorhinal cortex, a region that communicates with the hippocampus in memory processing."
+    ],
+    "Fusiform": [
+      "Fusiform",
+      "Modelled volume of the fusiform gyrus, a region involved in visual recognition."
+    ],
+    "MidTemp": [
+      "Middle temporal",
+      "Modelled volume of the middle temporal region, shown in the source scale."
+    ],
+    "ICV": [
+      "Intracranial volume",
+      "Modelled volume of the space inside the skull, including brain tissue and fluid."
+    ],
+    "medication": [
+      "Intervention code",
+      "The model\u2019s treatment assignment code for this virtual patient."
+    ],
+    "Hypertension": [
+      "Hypertension",
+      "High blood pressure status at baseline. Unknown means that the source did not supply this information."
+    ],
+    "Diabetes": [
+      "Diabetes",
+      "Diabetes status at baseline. Unknown is distinct from an explicit negative value."
+    ]
+  },
+  "researchNotice": "Illustrative, model-generated data only. No real patient observations. These simulations do not establish any effect of statins on dementia. For non-commercial research only. Do not use for clinical decisions.",
+  "citation": {
+    "shortName": "Farzi et al.",
+    "identifier": "arXiv:2610.40664",
+    "authors": "Saeed Farzi, Sofia Michopoulou, Christopher Kipps and Rahman Attar",
+    "year": 2026,
+    "title": "Intervention-Conditioned Counterfactual Human Digital Twin Generator",
+    "url": "https://arxiv.org/abs/2610.40664",
+    "doi": "10.48550/arXiv.2610.40664"
+  },
+  "covariates": [
+    "subject_age",
+    "ICV",
+    "Gender",
+    "Race",
+    "Hypertension",
+    "Diabetes"
+  ],
+  "units": {
+    "subject_age": "years",
+    "ADNI_MEM": "model score",
+    "ADNI_EF2": "model score",
+    "AD": "% coded 1",
+    "month": "months"
+  }
+}
+</script>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#ffffff">
+<title>In Silico Clinical Trial Workbench</title>
+<meta name="description" content="Design a two-arm virtual clinical trial and compare longitudinal model outputs.">
+<link rel="icon" type="image/svg+xml" href="./assets/brand.svg">
+<link rel="preload" as="font" type="font/woff2" href="./assets/Inter.woff2" crossorigin>
+<link rel="preload" as="image" href="./assets/HDT.webp">
+<link rel="stylesheet" href="./workbench.css">
+<script src="./workbench.js" defer></script>
+</head>
+<body><div id="app"><div class="loading">Loading the clinical trial workbench…</div></div></body>
+</html>

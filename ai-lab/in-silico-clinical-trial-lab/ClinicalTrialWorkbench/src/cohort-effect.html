@@ -1,0 +1,45 @@
+<div class="effectSummary">
+ <div class="effectHeading">
+  <div>
+   <h4>{{chart.title}} · {{chart.groups[1]}} − {{chart.groups[0]}}</h4>
+   <p>{{chart.contrast}}</p>
+  </div>
+  <div class="effectLegend"><i></i>Estimate <b aria-hidden="true"></b>95% interval</div>
+ </div>
+ <div class="effectViewport" role="region" tabindex="0" aria-label="Cohort estimates by visit">
+  <svg class="effectSvg" role="img" :style="{minWidth:chart.width*.84+'px',maxWidth:chart.width*1.23+'px'}" :viewBox="'0 0 '+chart.width+' 359'" aria-labelledby="effect-graphic-title">
+   <title id="effect-graphic-title">{{chart.title}} · {{chart.groups[1]}} minus {{chart.groups[0]}} · {{chart.contrast}}</title>
+   <g v-for="tick in chart.ticks" :key="tick">
+    <line x1="117" :x2="chart.width-13" :y1="chart.y(tick)" :y2="chart.y(tick)" :stroke="tick===0?'#8c9bb1':'#e2e9f2'" :stroke-dasharray="tick===0?'5 4':null"/>
+    <text x="100" :y="chart.y(tick)+4" text-anchor="end">{{fmt(tick,4)}}</text>
+   </g>
+   <rect x="0" y="204" :width="chart.width" height="56" rx="7" fill="#f1f6fc"/>
+   <g fill="#253955" font-weight="600">
+    <text x="12" y="223">Visit</text><text x="12" y="248">Difference</text>
+    <text x="12" y="276">95% interval</text>
+    <text v-for="(t,j) in chart.groups" :key="j" x="12" :y="315+29*j" :fill="j?'#087969':'#1757b8'">{{t.length>13?t.slice(0,12)+'…':t}}</text>
+   </g>
+   <g v-for="(p,i) in chart.points" :key="p.year">
+    <line v-if="i>1&&p.value!=null&&chart.points[i-1].value!=null" :x1="chart.x(i-1)" :x2="chart.x(i)" :y1="chart.y(chart.points[i-1].value)" :y2="chart.y(p.value)" stroke="#1e56b5" stroke-width="2.3"/>
+   </g>
+   <g v-for="(p,i) in chart.points" :key="p.year" :transform="'translate('+chart.x(i)+' 0)'" text-anchor="middle">
+    <g v-if="p.ci" stroke="#6585b7" stroke-width="1.8">
+     <line :y1="chart.y(p.ci[0])" :y2="chart.y(p.ci[1])"/>
+     <line v-for="(v,k) in p.ci" :key="k" x1="-6" x2="6" :y1="chart.y(v)" :y2="chart.y(v)"/>
+    </g>
+    <circle v-if="p.value!=null" :cy="chart.y(p.value)" r="5" :fill="i?'#1856b9':'#fff'" :stroke="i?'#fff':'#657b9a'" stroke-width="2"/>
+    <text y="223" font-weight="600">{{p.label}}</text>
+    <text y="248" class="effectNumber">{{signed(p.value)}}</text>
+    <text y="276" class="effectLimits">{{p.ci?profileNumber(p.ci[0])+' to':'—'}}</text>
+    <text v-if="p.ci" y="290" class="effectLimits">{{profileNumber(p.ci[1])}}</text>
+    <text v-for="(a,j) in p.arms" :key="j" :y="315+29*j" :textLength="a.text.length>12?chart.step-10:null" lengthAdjust="spacingAndGlyphs">{{a.text}}</text>
+   </g>
+  </svg>
+  <table class="visuallyHidden" aria-label="Cohort estimates and observed counts">
+   <thead><tr><th scope="col">Visit</th><th scope="col">Difference ({{chart.unit}})</th><th scope="col">95% interval</th><th scope="col" v-for="t in chart.groups">{{t}} · {{chart.armNote}}</th></tr></thead>
+   <tbody><tr v-for="p in chart.points"><th scope="row">{{p.label}}</th><td>{{signed(p.value)}}</td><td>{{p.ci?p.ci.map(profileNumber).join(' to '):'Unavailable'}}</td><td v-for="a in p.arms">{{a.text}}</td></tr></tbody>
+  </table>
+ </div>
+ <div class="effectFoot"><span>{{chart.armNote}} · {{chart.unit==='pp'?'pp = percentage points':'Source units'}} · Baseline is a reference.</span><span>— Unavailable</span></div>
+ <p class="effectCaveat">Preassigned arms and missing visits limit interpretation. The observed differences do not establish a causal treatment effect.</p>
+</div>

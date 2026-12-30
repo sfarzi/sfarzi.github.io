@@ -1,0 +1,607 @@
+<main v-if="welcome" class="trialWelcome">
+ <div class="welcomeWindow">
+  <img class="welcomeArt" src="./assets/HDT.webp" width="357" height="649" alt="Human Digital Twins. A woman faces her digital twin.">
+  <div class="welcomeContent">
+   <img class="welcomeMark" src="./assets/brand.svg" width="48" height="48" alt="">
+   <form v-if="welcome==='choose'" @submit.prevent="welcomeStep('notice')">
+    <button type="button" class="textbtn exampleShortcut" @click="welcomeExample" :disabled="!m"><Icon name="flask" :size="17"/>Load example</button>
+    <h1 ref="welcomeHeading" tabindex="-1">Create an <br><span>In Silico Clinical Trial</span></h1>
+    <fieldset>
+     <legend>Select your Human Digital Twin Generators</legend>
+     <div class="generatorChoices">
+      <label v-for="name in generatorChoices" :key="name" :class="{selected:generators.includes(name)}">
+       <input type="checkbox" v-model="generators" :value="name">{{name}}
+      </label>
+     </div>
+     <label class="allGenerators">
+      <input type="checkbox" :checked="generators.length===generatorChoices.length" :indeterminate="generators.length>0&&generators.length<generatorChoices.length" @change="generators=$event.target.checked?[...generatorChoices]:[]">
+      Select all
+     </label>
+    </fieldset>
+    <button class="btn primary welcomeSubmit" :disabled="!generators.length" type="submit">Select Digital Twin Generators</button>
+   </form>
+   <div v-else class="trialIntro">
+    <h1 ref="welcomeHeading" tabindex="-1">Research use only</h1>
+    <p>Illustrative, model-generated data. No commercial use or clinical decision-making.</p>
+    <h2>Required citation</h2>
+    <p>{{paper.shortName}} ({{paper.year}}). <a :href="paper.url" target="_blank" rel="noopener">{{paper.title}}</a>.</p>
+    <p v-if="examplePending&&m" class="exampleBrief">CHDT example · Dementia · {{models[cfg.defaultModel].max}} years · Both full arms</p>
+    <h2>Three simple steps</h2>
+    <ol><li v-for="(step,i) in ['Trial protocol','Enrolment','Results']" :key="step"><span aria-hidden="true">{{i+1}}</span>{{step}}</li></ol>
+    <div class="welcomeActions">
+     <button class="btn" @click="welcomeStep('choose')">Back</button>
+     <button class="btn primary" :disabled="!m" @click="beginTrial">{{!m&&!loadError?'Loading…':examplePending?'View example results':'Next'}}</button>
+    </div>
+   </div>
+   <p class="error" role="alert" v-if="loadError">{{loadError}}</p>
+  </div>
+ </div>
+</main>
+<template v-else>
+<a class="skipLink" href="#main-content">Skip to workbench</a><header>
+ <div class="wrap bar">
+  <a class="logo" href="#setup" data-tip="Go to Trial protocol." @click.prevent="go('setup')"><img src="./assets/brand.svg" alt="" width="41" height="41">Clinical Trial Workbench</a>
+  <nav aria-label="Workbench sections">
+   <a v-for="(label,id) in {setup:'Trial protocol',pool:'Enrolment',results:'Results'}" :key="id" :href="'#'+id" :data-tip="navTips[id]" :aria-current="nav===id?'step':null" @click.prevent="go(id)">{{({setup:1,pool:2,results:3})[id]}}. {{label}}</a>
+  </nav>
+  <div class="actions">
+   <button class="btn" aria-label="Data sources" data-tip="Review model sources, import files or reopen a saved protocol." :aria-expanded="expand" @click="sourceToggle" :disabled="!m"><Icon name="data"/> <span>Data sources</span></button>
+   <button v-if="nav==='setup'" class="btn" data-tip="Keep the current protocol and load the first eligible example participants in each arm." @click="example" :disabled="!m"><Icon name="flask"/> Load example</button>
+  </div>
+  <button type="button" class="btn primary large runTwins" :disabled="!ready" @click="run"
+   :aria-description="!ready&&m?nextStep:undefined"
+   :data-tip="!m?'Loading trial data…':!ready?nextStep:done?'Run the simulation again with the current protocol and participants.':'Run the simulation for both arms and view results.'">
+   <Icon name="play" :size="20"/>Run digital twins
+  </button>
+ </div>
+</header>
+<main v-if="m" id="main-content">
+ <h1 id="setup" class="visuallyHidden">In Silico Clinical Trial Workbench</h1>
+ <section class="researchStrip" aria-label="Research use and citation">
+  <div class="wrap">
+   <span>Illustrative model-generated data · Research only · No commercial or clinical use</span>
+   <button class="researchLink" aria-controls="research-notice" :aria-expanded="info" @click="info=!info">Research notice and required citation</button>
+  </div>
+ </section>
+ <div class="wrap workspace">
+  <section v-show="info" id="research-notice" class="references" aria-label="Citation and research restrictions">
+    <div><h2>Research notice and required citation</h2>
+    <p>All supplied participants and visits are model-generated. They are not real patient observations. These simulations do not establish any effect of statins on dementia. Do not use for clinical decisions or commercial purposes.</p><p>Use of this workbench, its illustrative data or its outputs requires citation of the following paper.</p>
+    <p>{{paper.authors}} ({{paper.year}}). <a :href="paper.url" target="_blank" rel="noopener">{{paper.title}}</a>. arXiv. <a :href="'https://doi.org/'+paper.doi" target="_blank" rel="noopener">{{paper.doi}}</a></p></div>
+    <button class="btn" @click="copyReference"><Icon name="file"/>Copy citation</button>
+  </section>
+  <section class="panel source" id="data" v-if="expand">
+   <div class="title"><h2><i><Icon name="data"/></i> Data sources</h2><button class="iconbtn" aria-label="Close data sources" @click="expand=false"><Icon name="close"/></button></div>
+   <div class="sourceLayout">
+   <div>
+    <h3>Available models</h3>
+    <p class="hint">{{titles.map((name,i)=>name+' · '+fmt(m.pools[i].length)).join(' / ')}} · {{fmt(m.total)}} visit records · Up to {{m.max}} {{m.max===1?'year':'years'}} of follow-up</p>
+    <div class="sourceList">
+     <button :data-tip="item.description||'Select this model and intervention. Changing sources clears enrolment.'" v-for="(item,i) in models" :key="i" :class="{active:i===idx}" @click="activateSource(i)">
+     <b>{{item.label}} · {{item.control}} / {{item.treatment}}</b><Icon v-if="i===idx" name="check"/>
+     <small v-for="file in item.filenames">{{file}}</small>
+     <small>{{fmt(item.total)}} visits · {{item.fields.length}} columns</small>
+     </button>
+    </div>
+    <p class="hint">Model version: {{m.version}} · App 2.0.0</p><details><summary>SHA-256 source checksums</summary><p class="mono" v-for="(h,i) in m.checksums">{{titles[i]}}: {{h}}</p></details>
+    <p class="hint">The two files represent separate patient pools. Changing data sources clears the trial selection. Matching ID numbers do not establish patient identity across arms.</p>
+    <label class="designLoad">Reopen a saved protocol<input type="file" accept="application/json,.json" @change="openDesign"></label>
+    <p class="error" role="alert" v-if="designError">{{designError}}</p>
+    <details><summary>CSV format and data notes</summary>
+     <p>Use one row per patient and annual visit, with baseline at month 0. Required columns: patient_id, arm, visit. Other numeric columns are optional; demographic columns Gender and Race are optional. Both arms must contain the same non-comorbidity columns. If medication is present, code it as {{cfg.medicationCodes[0]}} for control and {{cfg.medicationCodes[1]}} for treatment. Additional numeric measures can be selected in Trial protocol. Optional Hypertension and Diabetes columns accept 1/0, Yes/No, True/False or blanks. Missing values remain unknown.</p>
+     <p class="mono">{{models[0].fields.join(', ')}}</p>
+     <p>In the supplied CHDT data, {{models[0].pools.flat().filter(p=>p.changed).length}} participant IDs have changes in recorded demographics. Filters use the baseline value. AD flags sometimes revert to zero. These flags are illustrative and cannot be used for clinical decisions.</p>
+    </details>
+   </div>
+   <form @submit.prevent="importFiles">
+    <h3 data-tip="Both arms must belong to one generated model run.">Import a model or treatment</h3>
+    <p class="hint">Import model-generated data only. Files stay in your browser for this session.</p>
+    <div class="fields">
+     <label>Model name<input required ref="model" v-model.trim="importer.title" placeholder="Model or run name" maxlength="40"></label>
+     <label>Active treatment<input required ref="treatment" v-model.trim="importer.therapy" maxlength="32"></label>
+    </div>
+    <label>Control label<input required v-model.trim="importer.control"></label>
+    <details><summary>Model schema and provenance</summary><label>Model version / run<input v-model.trim="importer.version"></label><label>Binary 0/1 columns (comma-separated)<input v-model.trim="importer.binary" placeholder="event, response"></label><label>Outcome columns (comma-separated; blank uses numeric non-covariates)<input v-model.trim="importer.outcomes" placeholder="score, event"></label><label>Units (JSON, optional)<input v-model.trim="importer.units" placeholder='{"score":"points"}'></label></details>
+    <label data-tip="Choose the model-generated control file. Use one row per patient and visit.">{{importer.control}} CSV<input required type="file" accept=".csv" @change="importer.files[0]=$event.target.files[0]"></label>
+    <label>Treatment CSV<input required type="file" accept=".csv" @change="importer.files[1]=$event.target.files[0]"></label>
+    <p class="error" role="alert" v-if="importError">{{importError}}</p>
+    <label class="check"><input type="checkbox" v-model="importer.alternative"> Add as alternative twin without changing enrolment</label>
+    <button class="btn primary" :disabled="waiting"><Icon name="upload"/> {{waiting?'Reading files…':importer.alternative?'Import alternative twin':'Import and select'}}</button>
+    <aside class="editable">
+     <h3 data-tip="This single HTML file includes the settings, generated data and code.">Editable workbench</h3>
+     <p class="hint" v-if="!offline">Save a self-contained copy with the original model data. Session imports and patient selections are excluded.</p>
+     <p class="hint">Open the HTML in a text editor to change the <code>trial-config</code> settings near the top. Open it in a browser to run the workbench.</p>
+     <a v-if="!offline" class="btn" href="./ClinicalTrialWorkbench.html" download="ClinicalTrialWorkbench.html" data-tip="Download a standalone version of this page with the supplied illustrative CSVs, charts, research notice and citation."><Icon name="download" :size="16"/> Download editable HTML</a>
+    </aside>
+   </form>
+   </div>
+  </section>
+  <div v-if="!expand&&nav!=='results'&&missingGenerators.length" class="generatorImports">
+   <span>{{m.label}} baseline data</span>
+   <button v-for="name in missingGenerators" :key="name" class="textbtn" @click="importGenerator(name)" :data-tip="'Load the control and treatment CSVs to use '+name+'.'"><Icon name="upload" :size="16"/> Import {{name}} trajectories</button>
+  </div>
+  <div class="topGrid" v-if="nav==='setup'">
+   <section class="panel config">
+    <div class="title">
+     <h2 id="protocol-heading" tabindex="-1"><i><Icon name="sliders" :size="21"/></i> Trial protocol</h2>
+     <button class="textbtn reset" @click="resetPrompt=true" v-if="!resetPrompt"><Icon name="reset" :size="16"/> Reset</button>
+     <div v-else class="row"><button class="textbtn" @click="resetPrompt=false">Cancel</button><button class="textbtn danger" @click="reset">Reset trial</button></div>
+    </div>
+    <div class="protocolIntervention">
+     <div class="field" data-tip="Choose the intervention to compare with the control arm. Changing treatments clears enrolment.">Intervention
+      <Picker icon="pill" label="Intervention" :model-value="idx" :options="treatmentList" @update:model-value="pickSource('treatment',$event)"/>
+     </div>
+    </div>
+    <div class="horizon">
+     <label for="horizon" data-tip="The last visit displayed in the simulation. Moving it before the assessment also moves the assessment visit.">Follow-up duration <output>{{horizon}} {{horizon===1?'year':'years'}}</output></label>
+     <input id="horizon" type="range" data-tip="Set the last visit displayed in the simulation. Shortening follow-up may bring the assessment visit forward." :min="cfg.visitYears[0]" :max="m.max" :value="horizon" @input="setHorizon(+$event.target.value)" :style="{'--percent':100*(horizon-cfg.visitYears[0])/Math.max(1,m.max-cfg.visitYears[0])+'%'}" :aria-valuetext="horizon+' years'">
+     <div class="ticks"><button v-for="n in seq(m.max+1).slice(cfg.visitYears[0])" @click="setHorizon(n)" :class="{active:n===horizon}" :aria-label="'Set follow-up duration to year '+n">{{n}}</button></div>
+    </div>
+    <div class="chooser">
+     <div class="miniTitle">
+      <b data-tip="Select covariates, cognitive scores and biomarkers to follow alongside the primary endpoint. Availability is reported separately for each measure.">Additional measures</b>
+      <button class="textbtn" v-if="markers.length" data-tip="Remove all additional measures. The primary endpoint stays in the protocol." @click="clearMeasures">Clear all</button>
+     </div>
+     <Picker label="Additional measures" icon="pulse" :model-value="markers" :options="fieldOptions(markersList)" :multiple="true" @toggle="toggleMeasure"/>
+     <div class="protocolMeasures" aria-live="polite">
+      <span v-for="k in markers" :key="k" :class="{preview:focusKey===k}">
+       <button :aria-pressed="focusKey===k&&pane==='distribution'" :data-tip="describe(k)+' View its baseline distribution.'" @click="focusKey=k;pane='distribution'">{{m.labels[k]}}</button>
+       <button :aria-label="'Remove '+m.labels[k]" :data-tip="'Remove '+m.labels[k].toLowerCase()+' from the protocol.'" @click="toggleMeasure(k)"><Icon name="close" :size="14"/></button>
+      </span>
+      <p v-if="!markers.length" class="hint">Only the primary endpoint is included.</p>
+     </div>
+    </div>
+    <details class="protocolOptions optionalInfo" :key="idx">
+     <summary data-tip="Change the endpoint, assessment visit or eligibility mode.">Analysis settings</summary>
+     <div class="fields">
+     <div class="field" :data-tip="'The prespecified outcome evaluated at the selected visit. '+describe(outcome)">Primary endpoint
+      <Picker icon="target" label="Primary endpoint" :model-value="outcome" :options="fieldOptions(outcomes)" :info="describe(outcome)" @update:model-value="changeOutcome"/>
+     </div>
+     <div class="field" data-tip="The time point at which the primary endpoint is evaluated. Baseline eligibility does not require future observations.">Assessment visit
+      <Picker icon="date" label="Assessment visit" :model-value="year" :options="assessList" @update:model-value="setYear"/>
+     </div>
+    </div>
+    <div class="modebox">
+     <label for="eligibility-mode">Analysis mode</label>
+     <select id="eligibility-mode" :value="mode" @change="setMode($event.target.value);$event.target.value=mode">
+      <option value="baseline">Virtual clinical trial · baseline eligibility</option>
+      <option value="complete">Complete-case exploration · assessment availability</option>
+     </select>
+     <p class="hint" v-if="mode==='baseline'">Eligibility uses baseline criteria only. Missing follow-up remains in the enrolled denominator.</p>
+    </div>
+    <div class="endpoint" aria-live="polite" :data-tip="describe(outcome)">
+     <div><Icon name="target" :size="17"/><b>Primary endpoint at year {{year}}</b></div>
+     <p>{{endpointText}}</p>
+     <small v-if="outcome==='AD'">Unvalidated flag: reversions and abrupt prevalence changes occur in the CHDT files. Not cumulative incidence.</small>
+    </div>
+    </details>
+    <p v-if="mode==='complete'" class="warning">Complete-case exploration may introduce selection bias by requiring follow-up data.</p>
+   </section>
+   <section class="panel availability">
+    <div class="title">
+     <h2 :data-tip="pane==='distribution'?'Visit 0 measurements of participants meeting current criteria.':'Counts from the entire source pools at every follow-up visit.'"><i><Icon name="chart" :size="21"/></i> {{pane==='distribution'?'Baseline characteristics':'Follow-up availability'}}</h2>
+     <div class="segments">
+      <button :aria-pressed="pane==='distribution'" :data-tip="'Compare baseline values in the two eligible pools before optional filters.'" @click="pane='distribution'">Distributions</button>
+      <button :aria-pressed="pane==='coverage'" data-tip="Count all patients with a visit each year in each full source pool." @click="pane='coverage'">Follow-up</button>
+     </div>
+    </div>
+    <template v-if="pane==='distribution'">
+     <div class="chartFocus">
+      <strong :data-tip="describe(focusKey)">{{m.labels[focusKey]}}<template v-if="m.units[focusKey]"> · {{m.units[focusKey]}}</template></strong>
+     </div>
+     <div class="legend"><span v-for="(t,i) in titles" :data-tip="'Of '+fmt(m.pools[i].length)+' in the source pool, '+fmt(eligible[i].length)+' meet the visit and measure requirements.'"><i class="dot" :class="'arm'+i"></i>{{t}} · {{fmt(eligible[i].length)}}</span></div>
+     <Spectrum :collapsible="true" :model="m" :dist="distribution" :titles="titles" :arms="[0,1]" :field="focusKey" :labels="m.labels"/>
+    </template>
+    <template v-else>
+     <p class="caption followNote">Full source pools before eligibility checks. Select a year to set the assessment visit. Y0 is baseline.</p>
+     <div class="legend"><span v-for="(t,i) in titles" :data-tip="t+' source pool. Counts include all patients with a visit in the indicated year.'"><i class="dot" :class="'arm'+i"></i>{{t}}</span></div>
+     <Plot :bar="true" label="Patients by follow-up year" :series="cover" :year="year" @pick="cfg.visitYears.includes($event)&&setYear($event)"/>
+     <div class="coverageBottom">
+      <b>Year {{year}}</b><span v-for="(t,i) in titles" :data-tip="'Everyone in this arm who has a visit at year '+year+', regardless of available measures.'"><i class="dot" :class="'arm'+i"></i>{{t}} <strong>{{fmt(m.coverage[i][year])}}</strong></span>
+     </div>
+    </template>
+   </section>
+  </div>
+  <section v-if="nav==='setup'" class="panel nextPanel">
+   <details class="optionalInfo provenance"><summary data-tip="Review the data source and known limitations.">Data quality and provenance<span v-if="auditRows.length"> · {{auditRows.length}} flagged</span></summary>
+   <div><p class="hint">{{m.label}} · {{m.version}} · {{m.total.toLocaleString()}} generated records. Separate, unmatched intervention pools.</p></div>
+   <details v-if="auditRows.length" class="audit"><summary>Review flagged data behaviour ({{auditRows.length}})</summary>
+    <p class="warning">Flags are diagnostic checks, not corrections. A reversal may be valid for some binary outcomes; unexplained changes require model validation.</p>
+    <div v-for="a in auditRows"><h3>{{m.labels[a.key]}}</h3>
+     <p v-for="(v,i) in a.arms">{{titles[i]}}: {{v.reversions}} participants with a 1 → 0 reversal; prevalence changes ≥20 percentage points at {{v.jumps.map(y=>'Y'+y).join(', ')||'none'}}.</p>
+     <div class="tablearea"><table><thead><tr><th>Arm</th><th v-for="y in seq(m.max+1)">Y{{y}}</th></tr></thead><tbody><tr v-for="(v,i) in a.arms"><th>{{titles[i]}}</th><td v-for="p in v.prevalence">{{p.positive}}/{{p.n}}</td></tr></tbody></table></div>
+    </div>
+   </details>
+   </details>
+   <button class="btn primary" @click="go('pool')">Continue to enrolment</button>
+  </section>
+  <section id="pool" class="panel pool" v-if="nav==='pool'">
+   <div class="title">
+    <h2 id="pool-heading" tabindex="-1" data-tip="Set the sample size and enrol eligible virtual participants separately in each trial arm."><i><Icon name="users" :size="21"/></i> Participant enrolment</h2>
+    <span class="hint limit" data-tip="The target applies to each arm separately. Choose distinct virtual participants."><Icon name="info" :size="16"/> Up to the full eligible pool per arm</span>
+   </div>
+   <p class="eligibility" aria-live="polite"><template v-if="mode==='baseline'">Baseline-only eligibility. Follow-up and missing endpoint values do not determine enrolment.</template><template v-else>Complete-case exploration: requires {{primaryName}} and selected measures at year {{year}}; conditions on future availability.</template> Select an ID to review baseline only.</p>
+   <p role="status" class="removed" v-if="removal">{{removal}}</p>
+   <div class="armGrid">
+    <div v-for="(title,i) in titles" :key="i" :class="['armBox','arm'+i,{active:arm===i}]">
+     <button :data-tip="'View eligible patients in the '+title+' arm.'" class="armBtn" @click="selectArm(i)" :aria-pressed="arm===i">
+      <span class="armTitle"><i class="dot"></i>{{title}} <small>{{i?'Intervention':'Control'}}</small></span>
+      <span class="chosen"><b>{{chosen[i].length}} / {{targets[i]}}</b> enrolled</span>
+     </button>
+     <div class="stepper"><span data-tip="Planned sample size for this trial arm. Enrol this many distinct eligible participants to run the simulation.">Target n</span>
+      <div><button :aria-label="'Reduce '+title+' target'" :disabled="targets[i]<=1" @click="target(i,targets[i]-1)"><Icon name="minus" :size="15"/></button>
+      <input type="number" min="1" :max="eligible[i].length" :aria-label="title+' target sample size'" :value="targets[i]" @change="target(i,+$event.target.value);$event.target.value=targets[i]">
+      <button :aria-label="'Increase '+title+' target'" :disabled="targets[i]>=cfg.maxPerArm||targets[i]>=eligible[i].length" @click="target(i,targets[i]+1)"><Icon name="plus" :size="15"/></button></div>
+     </div>
+    </div>
+   </div>
+   <section id="review" class="review enrolAction">
+    <div class="run">
+     <div>
+      <strong class="runstatus" :class="{ready}" role="status" data-tip="Simulation becomes available as soon as both arms meet their planned sample sizes and all enrolled participants meet the eligibility criteria."><Icon v-if="ready" name="check" :size="18"/>{{nextStep}}</strong>
+      <button v-if="unresolved" class="textbtn" @click="reviewTwin">Review digital twin</button>
+      <p v-else-if="remaining.some(n=>n>0)" class="hint">Seeded random sampling within arms · Existing selections stay enrolled.</p>
+      <p v-else-if="combined||!missingGenerators.length" class="hint">The simulation replays {{twinNames}} trajectories through year {{horizon}}. Missing visits remain unavailable.</p>
+     </div>
+     <button v-if="remaining.some(n=>n>0)" class="btn primary" data-tip="Fill remaining places with a seeded random sample from each eligible arm. Existing enrolments stay selected." @click="fillBoth"><Icon name="shuffle"/>Enrol both arms</button>
+     <PButton v-else id="start-trial" class="btn primary" :disabled="!ready" @click="run"><Icon name="play" :size="17"/> Run simulation</PButton>
+    </div>
+   </section>
+   <a class="summaryLink enrolmentStatsLink" href="#enrolment-statistics" aria-controls="enrolment-statistics" :aria-expanded="details" @click.prevent="details=!details" @keydown.space.prevent="details=!details" data-tip="View the whole cohort and both arms."><Icon name="chart" :size="16"/>{{details?'Hide':'View'}} enrolment statistics</a>
+   <div id="enrolment-statistics" :hidden="!details">
+    <template v-if="details">
+    <div class="armGrid recap">
+     <div v-for="(t,i) in titles" :class="'arm'+i">
+      <strong><i class="dot"></i>{{t}} · {{chosen[i].length}} of {{targets[i]}} enrolled</strong>
+      <p v-if="chosen[i].length&&chosen[i].every(p=>twinTrajectory(p))">{{availability[i][year]}} of {{chosen[i].length}} with a visit at year {{year}}<span v-if="year!==horizon"> · {{availability[i][horizon]}} at year {{horizon}}</span></p>
+      <p v-else-if="chosen[i].length">Check digital twin assignments for visit counts.</p>
+      <p v-else>Enrol {{targets[i]}} {{targets[i]===1?'patient':'patients'}} from the {{t}} pool.</p>
+     </div>
+    </div>
+    <EnrolmentSummary :chosen="chosen" :fields="profileFields" :titles="titles" :labels="m.labels" :units="m.units" :binary="m.binary"/>
+    </template>
+   </div>
+   <p class="removed" v-if="eligible.some((pool,i)=>pool.length<targets[i])">At least one arm has fewer eligible participants than planned. Reduce the target sample size or revise the protocol.</p>
+   <div class="participantFilterToggle">
+    <a class="summaryLink" href="#participant-filters" :aria-expanded="more" aria-controls="participant-filters" @click.prevent="more=!more" @keydown.space.prevent="more=!more" data-tip="Show or hide participant search and baseline filters."><Icon name="search" :size="16"/> Search and filter participants</a>
+    <span class="hint" v-if="!more&&(f.q||f.gender||f.race||f.only||currentFilters.length)">Filters active</span>
+   </div>
+   <div id="participant-filters" v-if="more">
+    <div class="filters">
+     <span class="search"><Icon name="search"/><InputText type="search" placeholder="Participant ID" aria-label="Search participant ID" v-model="f.q"/></span>
+     <Picker v-if="genders.length" label="Filter by gender" v-model="f.gender" :options="genderList"/>
+     <Picker v-if="races.length" label="Filter by race" v-model="f.race" :options="raceList"/>
+     <label class="check"><input type="checkbox" v-model="f.only"> Enrolled only</label>
+     <button class="textbtn" @click="clearFilter">Clear filters</button>
+    </div>
+    <div class="more">
+     <div class="filterGroup" v-if="m.fields.includes('subject_age')">
+      <b :data-tip="describe('subject_age')">Baseline age</b>
+      <div class="row"><input v-for="(tag,j) in ['Min','Max']" type="number" step="any" :aria-label="tag+' age'" :placeholder="tag" :value="f.ranges.subject_age?.[j]??''" @input="setRange('subject_age',j,$event.target.value)"/></div>
+     </div>
+     <div class="filterGroup">
+      <b :data-tip="describe(filterKey)">Baseline measure</b>
+      <div class="row"><Picker label="Filter measure" v-model="filterKey" :options="fieldOptions(ranges)" :info="describe(filterKey)"/>
+      <input v-for="(tag,j) in ['Min','Max']" type="number" step="any" :aria-label="tag+' '+m.labels[filterKey]" :placeholder="tag" :value="f.ranges[filterKey]?.[j]??''" @input="setRange(filterKey,j,$event.target.value)"></div>
+     </div>
+    </div>
+    <div class="chips" v-if="currentFilters.length"><button :data-tip="'Remove this range. '+describe(k)" v-for="[k,limits] in currentFilters" @click="delete f.ranges[k]">{{m.labels[k]}} · {{limits[0]||'−∞'}} to {{limits[1]||'∞'}} <Icon name="close" :size="14"/></button></div>
+    <div class="criteriaActions"><p class="hint">Baseline filters define eligibility; ID search and “Enrolled only” narrow the display. Changing criteria may exclude previously enrolled people.</p><button class="btn small" @click="applyCriteria">Apply criteria to enrolment</button><label>Sampling seed (set before enrolment) <input type="number" min="0" max="4294967295" step="1" v-model.number="seed" :disabled="combined>0" @change="seed=Math.max(0,Math.min(4294967295,Math.floor(Number(seed)||0)))"></label></div>
+   </div>
+   <div class="listbar">
+    <div class="row"><b data-tip="Number eligible in this arm after applying the optional patient filters.">{{fmt(list.length)}} {{armName}} {{list.length===1?'match':'matches'}}</b></div>
+    <div class="row">
+     <button class="textbtn" @click="clearArm(arm)" :disabled="!chosen[arm].length">Clear arm</button>
+     <button class="textbtn" @click="fill(true)" :disabled="!list.length||!availableSlots||f.only"><Icon name="shuffle" :size="16"/> Random sample</button>
+     <button class="btn small" :disabled="!list.length||!availableSlots||f.only" @click="fill(false)"><Icon name="plus" :size="16"/> Enrol in order</button>
+    </div>
+   </div>
+   <div class="tablearea participantList">
+    <DataTable @row-click="handleRow" :value="paged" dataKey="id" :rowClass="p=>chosen[arm].includes(p)?'selected':''" :tableProps="{'aria-label':armName+' baseline patients'}">
+     <Column v-for="(name,k) in columns" :key="k">
+      <template #header><button :data-tip="describe(k)+' Click to sort.'" @click="order(k)" :aria-label="'Sort by '+name">{{name}}<Icon name="down" :size="14" :class="{up:ascending}" v-if="sort===k"/></button></template>
+      <template #body="{data:p}">
+       <button class="textbtn id" :data-participant="p.id" v-if="k==='patient_id'" :data-tip="(chosen[arm].includes(p)?'Enrolled · ':'')+'View the baseline profile for participant '+displayId(p.id)" @click.stop="openProfile(p)">{{displayId(p.id)}}</button>
+       <span v-else :data-tip="describe(k)" :class="{unknown:p.base[k]==null}">{{visitValue(p,0,k,m.binary)}}</span>
+      </template>
+     </Column>
+     <template #empty><p class="hint">No matching patients. Try clearing filters or switching arms.</p></template>
+    </DataTable>
+   </div>
+   <p class="clinicalGap" v-if="missingConditions.length">{{missingConditions.map(k=>m.labels[k]).join(' and ')}} {{missingConditions.length===1?'is':'are'}} unavailable in these files. Unknown does not mean absent.</p>
+   <section v-if="profile" id="baseline" @keydown.esc="closeProfile" class="inspection">
+    <div class="title">
+     <h3 data-tip="Baseline measurements only.">Baseline · {{armName}} · Participant {{displayId(profile.id)}}</h3>
+     <button class="iconbtn" @click="closeProfile" aria-label="Close baseline"><Icon name="close"/></button>
+    </div>
+    <div class="participantView" :class="{portraitOnly:!profileFields.length}">
+     <ProfileBody :participant="profile" :fields="profileFields" :field="profileKey" :labels="m.labels" :units="m.units" :binary="m.binary" @pick="profileKey=$event">
+      <div class="participantControls">
+       <label for="profile-twin" data-tip="Choose a generator for this participant.">Human digital twin
+        <span class="select bare">
+         <select id="profile-twin" :value="assignment(profile).name" @change="chooseTwin(profile,$event.target.value)">
+          <option v-for="name in generators" :key="name" :value="name">{{name}}</option>
+         </select>
+         <Icon name="down" :size="16"/>
+        </span>
+       </label>
+       <button class="btn small participantAction" :class="{primary:!chosen[arm].includes(profile)}"
+        :disabled="availableSlots<=0&&!chosen[arm].includes(profile)" @click="toggle(profile)"
+        :data-tip="chosen[arm].includes(profile)?'Remove this participant from the '+armName+' arm.':availableSlots>0?'Enrol this participant in the '+armName+' arm.':'This arm has reached its target.'">
+        <Icon :name="chosen[arm].includes(profile)?'minus':'plus'" :size="16"/>{{chosen[arm].includes(profile)?'Remove participant':'Enrol participant'}}
+       </button>
+      </div>
+      <div role="status" v-if="!twinTrajectory(profile)" class="twinWarning">
+       <button v-if="twinIndex(profile)<0" class="textbtn" @click="importGenerator(assignment(profile).name)">Import {{assignment(profile).name}} trajectories to run this participant</button>
+       <template v-else>No compatible {{assignment(profile).name}} trajectory for this participant and protocol.</template>
+      </div>
+     </ProfileBody>
+     <ProfileViolin v-if="profileFields.length" :dist="patientDist" :violin="profileViolin" :arm="arm" :arm-name="armName" :label="m.labels[profileKey]" :units="m.units[profileKey]"/>
+    </div>
+    <button v-if="!profileFields.length" class="textbtn addMeasuresLink" @click="go('setup')" data-tip="Choose additional measures for the baseline profile.">Select additional measures in Trial protocol</button>
+   </section>
+   <div class="pages"><span>Showing {{list.length?page*size+1:0}}–{{fmt(Math.min(list.length,page*size+size))}} of {{fmt(list.length)}}</span>
+    <div class="row"><button class="iconbtn" aria-label="Previous page" :disabled="page===0" @click="page--"><Icon name="left"/></button>
+    Page {{page+1}} of {{pages||1}}
+    <button class="iconbtn" aria-label="Next page" :disabled="page+1>=pages" @click="page++"><Icon name="right"/></button></div>
+   </div>
+  </section>
+  <div id="results" class="results" v-if="nav==='results'">
+   <section class="panel resultActions" aria-labelledby="results-heading">
+   <div class="title"><h2 id="results-heading" tabindex="-1"><i><Icon name="line" :size="21"/></i> Simulation results</h2>
+    <div class="row" v-if="done">
+     <button class="btn small primary" :disabled="pdfBusy" @click="exportPDF"><Icon name="download" :size="16"/>{{pdfBusy?'Preparing PDF…':'Save PDF'}}</button>
+     <button class="btn small" @click="saveSetup"><Icon name="file" :size="16"/> Save protocol</button>
+     <button class="btn small" @click="exportResults"><Icon name="download" :size="16"/> Export visits</button>
+     <button class="btn small" @click="exportAnalysis"><Icon name="download" :size="16"/> Export analysis</button>
+    </div>
+   </div>
+   <div v-if="!done" class="empty">
+    <p>Run a trial to compare {{primaryName.toLowerCase()}} at year {{year}} and explore individual visits.</p>
+    <button class="btn" @click="go(ready||combined?'review':'pool')">{{ready||combined?'Review trial':'Enrol participants'}}</button>
+   </div>
+   <div v-else class="summaryline"><b>{{twinNames}}</b> · {{mode==='baseline'?'Baseline eligibility':'Complete-case exploration'}} · {{fmt(combined)}} virtual participants · {{fmt(rows.length)}} visit records · {{horizon}} {{horizon===1?'year':'years'}}</div>
+   </section>
+   <template v-if="done">
+    <section class="panel trajectory" :class="'arm'+view" aria-labelledby="trajectory-title">
+     <h3 id="trajectory-title">Participant trajectories</h3>
+     <p v-if="outcome==='AD'||measure==='AD'" class="hint resultFlagNotice">The dementia flag is unvalidated and can reverse between visits.<template v-if="exampleLoaded"> The example highlights participants with a predicted change where available.</template></p>
+     <!-- Recolour only the blue mesh of the same twin, preserving the silver face and hands. -->
+     <svg width="0" height="0" aria-hidden="true" focusable="false" style="position:absolute">
+      <defs>
+       <filter id="twin-red" color-interpolation-filters="sRGB">
+        <feColorMatrix in="SourceGraphic" type="matrix" result="blueMask"
+         values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  -7 0 7 0 -0.65"/>
+        <feColorMatrix in="SourceGraphic" type="matrix" result="red"
+         values="0 0 1 0 0  0.7 0.3 0 0 0  0.3 0.7 0 0 0  0 0 0 1 0"/>
+        <feComposite in="red" in2="blueMask" operator="in" result="clothing"/>
+        <feComposite in="clothing" in2="SourceGraphic" operator="over"/>
+       </filter>
+      </defs>
+     </svg>
+     <div v-for="(line,i) in timelines" :key="i" class="trajectoryRow" :class="'arm'+i" role="group" :aria-label="titles[i]+' trajectory'">
+      <div class="trajectoryControls">
+       <button class="armSwitch" :aria-pressed="view===i" @click="view=i"><i class="dot"></i>{{titles[i]}}</button>
+       <label class="participantPicker">Participant ID
+        <span class="select bare"><select :value="line.participant.id" :aria-label="titles[i]+' participant ID'" @change="choosePerson(i,$event.target.value)">
+         <option v-for="p in chosen[i]" :key="p.id" :value="p.id">{{displayId(p.id)}}</option>
+        </select><Icon name="down" :size="16"/></span>
+       </label>
+       <span class="trajectoryMeta" aria-live="polite">{{assignment(line.participant).name}}</span>
+      </div>
+      <div class="visitStrip" role="group" :aria-label="titles[i]+' · Participant '+displayId(line.participant.id)+' · '+line.kind+' profile'" :style="{'--count':years.length}">
+       <button v-for="entry in line.visits" :key="entry.year" :id="'visit-'+i+'-'+entry.year" class="visitTile"
+        :class="{absent:entry.absent}" :aria-expanded="expandedVisit&&view===i&&entry.year===visit"
+        aria-controls="visit-profile" :data-tip="entry.absent?null:entry.twin.label"
+        :aria-label="entry.label+', '+m.labels[measure]+', '+(entry.value==='—'?'No value':entry.value)+', '+titles[i]+', participant '+displayId(line.participant.id)+', '+entry.twin.label"
+        @click="inspectVisit(i,entry.year)" @keydown.esc="expandedVisit&&closeVisit()">
+        <span class="visitName">{{entry.label}}<i v-if="entry.twin.state==='positive'" class="twinFlag" aria-hidden="true"></i></span>
+        <span class="visitPortrait" aria-hidden="true"><ParticipantFigure :key="line.kind" :kind="line.kind" :twin="entry.twin"/></span>
+        <strong :class="{dementiaValue:measure==='AD'}">{{entry.value}}</strong>
+        <Icon name="down" :size="16"/>
+       </button>
+      </div>
+     </div>
+     <div class="visitNote">
+      <span>{{m.labels[measure]}}<template v-if="m.units[measure]&&!rateKey(measure)"> · {{m.units[measure]}}</template></span>
+      <span v-if="timelines.some(line=>line.visits.some(v=>v.twin.state==='positive'))" class="twinKey"><i class="twinFlag" aria-hidden="true"></i>Dementia predicted (unvalidated model flag)</span>
+      <span>{{expandedVisit?'Select a characteristic to update the plot.':'Select a visit to explore measurements.'}}</span>
+     </div>
+     <section id="visit-profile" class="inspection" :hidden="!expandedVisit" tabindex="-1" ref="visitPanel" aria-labelledby="visit-title" @keydown.esc.stop="closeVisit">
+      <template v-if="expandedVisit">
+       <div class="title">
+        <h3 id="visit-title">{{visitLabel(visit)}} · {{currentName}}</h3>
+        <button class="iconbtn" aria-label="Close visit profile" @click="closeVisit"><Icon name="close"/></button>
+       </div>
+       <p v-if="!history" class="hint" role="status">No visit recorded for this participant. The plot shows available values in the {{titles[view]}} arm.</p>
+       <div class="participantView">
+        <ProfileBody :participant="current" :visit="visit" :twin="timelines[view].visits[visit].twin" :fields="trajectoryFields" :field="measure" :labels="m.labels" :units="m.units" :binary="m.binary" @pick="pickVisitField"/>
+        <ProfileViolin :dist="visitStats.dist" :violin="visitStats.violin" :total="visitStats.total" :time="visitLabel(visit)" :arm="view" :arm-name="titles[view]" :label="m.labels[measure]" :units="m.units[measure]"/>
+       </div>
+      </template>
+     </section>
+    </section>
+    <section class="panel cohortPanel" aria-labelledby="cohort-title">
+     <div class="cohortHeading">
+      <div><span>Whole cohort</span><h3 id="cohort-title">Average treatment effect (ATE) estimate</h3></div>
+      <div class="cohortTotals"><span v-for="(t,i) in titles" :key="i" :class="'arm'+i"><i class="dot"></i>{{t}} <strong>{{fmt(chosen[i].length)}}</strong></span></div>
+     </div>
+     <CohortEffect :chart="cohortChart"/>
+    <div class="analysisLinks" role="group" aria-label="Additional analyses">
+     <a v-for="[name,label,icon] in analysisLinks" :key="name" class="summaryLink" :id="'show-'+name" :href="'#analysis-'+name"
+      :aria-controls="'analysis-'+name" :aria-expanded="analysisPanel===name" @click.prevent="toggleAnalysis(name)" @keydown.space.prevent="toggleAnalysis(name)">
+      <Icon :name="icon" :size="17"/>{{label}}
+     </a>
+    </div>
+    <template v-for="[name,label] in analysisLinks" :key="name">
+     <section :id="'analysis-'+name" class="analysisContent" :hidden="analysisPanel!==name" :aria-label="label" @keydown.esc="closeAnalysis(name)">
+      <template v-if="analysisPanel===name">
+       <div class="title analysisTitle">
+        <h3>{{label}}</h3>
+        <span class="reportExtent">{{included.length}} {{included.length===1?'measure':'measures'}} · {{name==='balance'?'Baseline':'Baseline – '+visitLabel(horizon)}}</span>
+        <button class="iconbtn" :aria-label="'Close '+label" @click="closeAnalysis(name)"><Icon name="close"/></button>
+       </div>
+       <p v-if="included.includes('AD')&&measure!=='AD'&&outcome!=='AD'" class="warning">The modelled dementia flag is unvalidated and can reverse between visits.</p>
+       <template v-if="name==='comparison'||name==='stats'">
+        <div class="overviewCaption" v-if="name==='comparison'">
+         <strong>{{titles[1]}} − {{titles[0]}}</strong>
+         <span>Visit difference · Δ difference in change from baseline · pp percentage points</span>
+        </div>
+        <div class="overviewCaption" v-else>
+         <span v-for="(t,i) in titles" :key="i" :class="'arm'+i"><i class="dot"></i>{{t}}</span>
+         <span>Mean or percentage · n by arm ({{titles[0]}} / {{titles[1]}})</span>
+        </div>
+        <div class="tablearea protocolMatrix" :class="{armMatrix:name==='stats'}" tabindex="0" role="region" :aria-label="label+' by measure and visit'">
+         <table :aria-label="label+' across the protocol'">
+          <thead><tr><th scope="col">Measure</th><th v-for="y in years" :key="y" scope="col">{{visitLabel(y)}}</th></tr></thead>
+          <tbody>
+           <tr v-for="r in report" :key="r.key">
+            <th scope="row" :data-tip="describe(r.key)">{{m.labels[r.key]}}
+             <small v-if="r.key===outcome">Primary · {{visitLabel(year)}}</small>
+             <small v-if="!r.binary&&m.units[r.key]">{{m.units[r.key]}}</small>
+            </th>
+            <td v-for="c in r.visits" :key="c.year">
+             <button class="resultCell" :aria-pressed="r.key===measure&&visit===c.year"
+              :aria-label="cellDescription(name,r,c)" @click="inspectResult(name,r.key,c.year)">
+              <template v-if="name==='comparison'">
+               <strong>{{estimateNumber(c.raw.value)}}{{r.binary&&c.raw.value!=null?' pp':''}}</strong>
+               <small v-if="c.change">Δ {{estimateNumber(c.change.value)}}</small>
+              </template>
+              <template v-else>
+               <span v-for="(a,i) in c.arms" :key="i" :class="'arm'+i"><i class="dot"></i>{{armNumber(a.value,r.binary)}}</span>
+               <small>n {{c.arms[0].n}} / {{c.arms[1].n}}</small>
+              </template>
+             </button>
+            </td>
+           </tr>
+          </tbody>
+         </table>
+        </div>
+        <p class="matrixHint">Select a cell for {{name==='comparison'?'arm estimates and 95% intervals':'the distribution and descriptive statistics'}}. A dash indicates an unavailable value.</p>
+       </template>
+       <template v-if="name==='trends'">
+        <div class="overviewCaption">
+         <span v-for="(t,i) in titles" :key="i" :class="'arm'+i"><i class="dot"></i>{{t}} · {{i?'dashed':'solid'}}</span>
+         <span>Arm means or percentages with 95% intervals</span>
+        </div>
+        <div class="trendGrid">
+         <section class="subpanel" v-for="r in report" :key="r.key" :class="{selectedTrend:r.key===measure}">
+          <div class="trendTitle">
+           <h4 :data-tip="describe(r.key)">{{m.labels[r.key]}}</h4>
+           <button class="textbtn" :aria-label="'View details for '+m.labels[r.key]" @click="inspectResult(name,r.key,visit)">Details <Icon name="down" :size="15"/></button>
+          </div>
+          <Plot :label="m.labels[r.key]+' by arm'" :series="r.series" :year="visit" :unit="r.binary?'%':(m.units[r.key]||'Source scale')" :binary="r.binary" @pick="inspectResult(name,r.key,$event)"/>
+         </section>
+        </div>
+       </template>
+       <div v-if="['comparison','stats','trends'].includes(name)" :id="'focus-'+name" class="reportFocus" tabindex="-1">
+        <h4>{{name==='comparison'?'Treatment estimates':name==='stats'?'Distribution by arm':'Measure details'}}</h4>
+        <Picker label="Analysis measure" v-model="measure" :options="fieldOptions(included)" :info="describe(measure)"/>
+        <label class="analysisVisit">Visit
+         <span class="select bare"><select v-model.number="visit" aria-label="Analysis visit"><option v-for="y in years" :key="y" :value="y">{{visitLabel(y)}}</option></select><Icon name="down" :size="16"/></span>
+        </label>
+       </div>
+       <template v-if="name==='comparison'">
+        <p class="caption">{{m.labels[measure]}} · {{visitLabel(visit)}} · {{unit(measure)}}<template v-if="measure===outcome&&visit===year"> · Primary assessment</template></p>
+        <div class="armGrid resultBoxes">
+         <div class="outcome" v-for="(a,i) in selectedVisit.arms" :key="i" :class="'arm'+i">
+          <div><strong><i class="dot"></i>{{titles[i]}}</strong>
+           <div class="big">{{a.n?(selectedResult.binary?armNumber(a.value,true):estimateNumber(a.value)):'Unavailable'}}</div>
+          </div>
+          <div class="statDetails">
+           <b v-if="selectedResult.binary&&a.n">{{Math.round(a.n*a.value/100)}} of {{a.n}} coded 1</b>
+           <b v-else-if="a.n">Mean</b>
+           <span>{{a.n}} of {{chosen[i].length}} with data</span><span>95% interval · {{ciText(a.ci)}}</span>
+          </div>
+         </div>
+        </div>
+        <div class="effectGrid">
+         <div class="effect"><p class="caption">{{titles[1]}} − {{titles[0]}} · {{visitLabel(visit)}}</p><strong>{{estimateNumber(selectedVisit.raw.value)}} {{selectedResult.binary?'pp':unit(measure)}}</strong><p>95% interval · {{ciText(selectedVisit.raw.ci)}} · n {{selectedVisit.raw.n.join(' / ')}}</p></div>
+         <div class="effect" v-if="selectedVisit.change"><p class="caption">Difference in within-participant change from baseline</p><strong>{{estimateNumber(selectedVisit.change.value)}} {{unit(measure)}}</strong><p>95% interval · {{ciText(selectedVisit.change.ci)}} · paired visits n {{selectedVisit.change.n.join(' / ')}}</p><p class="hint">{{titles[0]}} change {{estimateNumber(selectedVisit.arms[0].change)}} · {{titles[1]}} change {{estimateNumber(selectedVisit.arms[1].change)}}</p></div>
+        </div>
+        <p class="explain"><Icon name="info"/><span>Participants are sampled within preassigned arms without random allocation. Comparisons are descriptive and use available observations at each visit. <template v-if="included.includes('AD')">The proportion with AD = 1 describes dementia status at that visit. It does not measure cumulative incidence.</template></span></p>
+        <p class="hint">Intervals describe sampling variability under independent observations. They exclude model uncertainty and do not correct for confounding or informative attrition. Changes use each participant’s own baseline and follow-up within each arm. Binary contrasts use Newcombe–Wilson limits and continuous contrasts use conservative Welch t limits.</p>
+       </template>
+       <template v-if="name==='trends'">
+        <div class="dual">
+         <section class="subpanel">
+          <h4>{{m.labels[measure]}} · Selected participants</h4>
+          <div class="legend"><span v-for="s in individual" :key="s.arm"><i class="dot" :class="'arm'+s.arm"></i>{{s.name}}</span></div>
+          <Plot :label="m.labels[measure]+' for selected participants'" :series="individual" :unit="selectedResult.binary?'0 / 1':unit(measure)" :year="visit" :binary="selectedResult.binary" :individual="true" @pick="visit=$event"/>
+         </section>
+         <section class="subpanel">
+          <h4>{{selectedResult.binary?'Risk difference':'Difference in mean change from baseline'}}</h4>
+          <div class="legend">{{titles[1]}} − {{titles[0]}} · {{m.labels[measure]}}</div>
+          <Plot :label="'Between-arm contrast for '+m.labels[measure]" :series="selectedResult.difference" :year="visit" :unit="selectedResult.binary?'percentage points':unit(measure)" @pick="visit=$event"/>
+         </section>
+        </div>
+        <div class="tablearea protocolMatrix trendValues" tabindex="0" role="region" aria-label="Longitudinal estimates">
+         <table :aria-label="m.labels[measure]+' longitudinal estimates'">
+          <thead><tr><th scope="col">{{m.labels[measure]}}</th><th scope="col" v-for="y in years" :key="y" :class="{focus:y===visit}"><button @click="visit=y">{{visitLabel(y)}}</button></th></tr></thead>
+          <tbody>
+           <tr v-for="(t,i) in titles" :key="i"><th scope="row">{{t}}<small>95% interval</small></th>
+            <td v-for="c in selectedResult.visits" :key="c.year" :class="{focus:c.year===visit}">{{armNumber(c.arms[i].value,selectedResult.binary)}}<small>n {{c.arms[i].n}}</small><small>{{ciText(c.arms[i].ci)}}</small></td>
+           </tr>
+           <tr><th scope="row">{{selectedResult.binary?'Risk difference (pp)':'Difference in change'}}<small>95% interval</small></th>
+            <td v-for="c in selectedResult.visits" :key="c.year" :class="{focus:c.year===visit}">
+             <template v-if="selectedResult.binary||c.change">{{estimateNumber((c.change||c.raw).value)}}<small>n {{(c.change||c.raw).n.join(' / ')}}</small><small>{{ciText((c.change||c.raw).ci)}}</small></template>
+             <template v-else>—</template>
+            </td>
+           </tr>
+           <tr v-for="(line,i) in timelines" :key="line.participant.id+'-'+i"><th scope="row">{{individual[i].name}}</th><td v-for="c in line.visits" :key="c.year" :class="{focus:c.year===visit}">{{c.value}}</td></tr>
+          </tbody>
+         </table>
+        </div>
+       </template>
+       <template v-if="name==='stats'">
+        <div class="armDistribution">
+         <p class="caption">{{m.labels[measure]}} · {{unit(measure)}} · {{visitLabel(visit)}}</p>
+         <Spectrum :model="m" :dist="visitDistribution" :titles="titles" :arms="[0,1]" :field="measure" :labels="m.labels" :time="visitLabel(visit).toLowerCase()"/>
+        </div>
+        <div class="tablearea flowTable"><table aria-label="Participant flow"><thead><tr><th scope="col">{{m.labels[measure]}} · {{visitLabel(visit)}}</th><th v-for="t in titles" scope="col">{{t}}</th></tr></thead><tbody>
+         <tr><th scope="row">Source pool</th><td v-for="ps in m.pools">{{fmt(ps.length)}}</td></tr>
+         <tr><th scope="row">Eligible after criteria</th><td v-for="ps in eligible">{{fmt(ps.length)}}</td></tr>
+         <tr><th scope="row">Enrolled</th><td v-for="ps in chosen">{{fmt(ps.length)}}</td></tr>
+         <tr><th scope="row">Visit recorded</th><td v-for="(ps,i) in chosen">{{availability[i][visit]}}</td></tr>
+         <tr><th scope="row">Measure observed</th><td v-for="a in selectedVisit.arms">{{a.n}}</td></tr>
+         <tr><th scope="row">Measure missing</th><td v-for="a in selectedVisit.arms">{{a.missing}}</td></tr>
+        </tbody></table></div>
+       </template>
+       <template v-if="name==='balance'">
+        <div class="balance"><p class="hint">Standardised mean difference ({{titles[1]}} − {{titles[0]}}), using the pooled within-arm standard deviation at baseline. Binary means are proportions. This is a descriptive balance check.</p>
+         <div class="tablearea"><table aria-label="Baseline balance for planned measures"><thead><tr><th scope="col">Measure</th><th scope="col" v-for="t in titles">{{t}} mean (n)</th><th scope="col">SMD</th></tr></thead><tbody><tr v-for="b in balanceRows" :key="b.key"><th scope="row">{{m.labels[b.key]}}</th><td v-for="(v,i) in b.means">{{estimateNumber(v)}} ({{b.n[i]}})</td><td>{{estimateNumber(b.smd)}}</td></tr></tbody></table></div>
+        </div>
+       </template>
+       <template v-if="name==='details'">
+        <section class="participantDetail" v-for="(line,i) in timelines" :key="i" :class="'arm'+i">
+         <h4 class="armTitle"><i class="dot"></i>{{titles[i]}} · Participant {{displayId(line.participant.id)}}<small>{{assignment(line.participant).name}}</small></h4>
+         <p v-if="line.participant.changed" class="error">Demographic values vary between visits in this source. Participant selection uses baseline values.</p>
+         <div class="tablearea protocolMatrix personMatrix" :style="{'--ny':years.length}" tabindex="0" role="region" :aria-label="titles[i]+' participant details'">
+          <table :aria-label="titles[i]+' · Participant '+displayId(line.participant.id)+' across the protocol'">
+           <thead><tr><th scope="col">Measure</th><th v-for="y in years" :key="y" scope="col">{{visitLabel(y)}}</th></tr></thead>
+           <tbody><tr v-for="r in report" :key="r.key">
+            <th scope="row" :data-tip="describe(r.key)">{{m.labels[r.key]}}<small v-if="!r.binary">{{m.units[r.key]}}</small></th>
+            <td v-for="y in years" :key="y" :class="{noRecord:!line.participant.rows[y]}">{{visitValue(line.participant,y,r.key,m.binary)}}</td>
+           </tr></tbody>
+          </table>
+         </div>
+        </section>
+        <p class="matrixHint">“No visit” means the entire visit is missing. A dash marks a missing measurement.</p>
+       </template>
+      </template>
+     </section>
+    </template>
+    </section>
+   </template>
+  </div>
+ </div>
+</main>
+<div class="loading" role="status" v-else>{{loadError||'Reading virtual patient records…'}}</div>
+<footer class="wrap contactFooter" aria-label="Contact">
+ <strong>Saeed Farzi</strong>
+ <a href="mailto:Saeedfarzi@gmail.com"><Icon name="mail" :size="17"/>Email</a>
+ <a href="https://www.linkedin.com/in/saeed-farzi/" target="_blank" rel="noopener noreferrer"><Icon name="linkedin" :size="17"/>LinkedIn</a>
+ <a href="https://sfarzi.github.io/" target="_blank" rel="noopener noreferrer"><Icon name="globe" :size="17"/>Personal website</a>
+</footer>
+<div role="status" class="toast" v-if="msg">{{msg}}<button class="iconbtn" aria-label="Dismiss" @click="msg=''"><Icon name="close"/></button></div>
+</template>

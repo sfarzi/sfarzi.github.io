@@ -1,0 +1,32 @@
+import {h} from 'vue'
+const paths={
+ mail:'M4 5h16q2 0 2 2v10q0 2-2 2H4q-2 0-2-2V7q0-2 2-2ZM3 6l9 7 9-7',
+ linkedin:'M5 3h14q2 0 2 2v14q0 2-2 2H5q-2 0-2-2V5q0-2 2-2ZM7.5 10v7m0-10h.01m4 10v-7m0 3q0-3 3-3t3 3v4',
+ globe:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0ZM2 12h20M12 2C6 7 6 17 12 22C18 17 18 7 12 2Z',
+ flask:'M9 3h6M10 3v7L4 20q-.3 1 1 1h14q1.3 0 1-1l-6-10V3M8 14h8',
+ users:'M15 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2M12.5 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0M16 3.3a4 4 0 0 1 0 7.5M22 21v-2a4 4 0 0 0-3.5-4',
+ file:'M6 2h8l5 5v13q0 2-2 2H6q-2 0-2-2V4q0-2 2-2M14 3v5h5M8 12h7m-7 4h7',
+ date:'M5 5h14q2 0 2 2v12q0 2-2 2H5q-2 0-2-2V7q0-2 2-2M7 3v4m10-4v4M3 10h18m-13 5h.01m4 0h.01m4 0h.01',
+ data:'M20.5 5.5a8.5 3 0 1 1-17 0 8.5 3 0 1 1 17 0M3.5 5.5v13a8.5 3 0 0 0 17 0v-13M3.5 12a8.5 3 0 0 0 17 0',
+ sliders:'M3 5h3m4 0h11M3 12h11m4 0h3M3 19h5m4 0h9M10 5a2 2 0 1 1-4 0 2 2 0 0 1 4 0M18 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0M12 19a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
+ adjust:'M3 5h18M6 12h12M9 19h6',
+ reset:'M3 4v6h6M3.3 10a9 9 0 1 1 .7 7',
+ pill:'M4 12.4 12.4 4A5.4 5.4 0 1 1 20 11.6L11.6 20A5.4 5.4 0 1 1 4 12.4M8.2 8.2l7.6 7.6',
+ chart:'M3 3v16q0 2 2 2h16M8 16v-5m5 5V5m5 11V8',
+ line:'M3 3v16q0 2 2 2h16M7 14l4-5 4 3 6-8',
+ model:'M12 2 3 7v10l9 5 9-5V7ZM3 7l9 5 9-5M12 12v10M7.5 4.5l9 5',
+ target:'M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0M18 12A6 6 0 1 1 6 12a6 6 0 0 1 12 0M14 12a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
+ pulse:'M2 12h5l3-9 4 18 3-9h5',
+ down:'m6 9 6 6 6-6',right:'m9 6 6 6-6 6',left:'m15 6-6 6 6 6',
+ check:'m4 12 5 5L20 6',info:'M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0M12 11v5m0-9v.5',
+ download:'M3 15v4q0 2 2 2h14q2 0 2-2v-4M12 3v12m-5-5 5 5 5-5',
+ upload:'M3 15v4q0 2 2 2h14q2 0 2-2v-4M12 15V3M7 8l5-5 5 5',
+ close:'M6 6l12 12M6 18 18 6',plus:'M5 12h14M12 5v14',minus:'M5 12h14',
+ search:'M17.5 10a7.5 7.5 0 1 1-15 0 7.5 7.5 0 1 1 15 0M15.3 15.3 21 21',
+ play:'M6 4q0-2 2-.8l12 7.7q1.5 1.1 0 2.2L8 20.8Q6 22 6 20Z',
+ clock:'M22 12A10 10 0 1 1 2 12a10 10 0 0 1 20 0M12 6v6l4 2',
+ user:'M20 21v-2a5 5 0 0 0-5-5H9a5 5 0 0 0-5 5v2M16 7a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+ layers:'M2 7 12 2l10 5-10 5ZM2 12l10 5 10-5M2 17l10 5 10-5',
+ shuffle:'M3 6h2c5 0 8 12 13 12h3m-3-3 3 3-3 3M3 18h2q2 0 4-3m6-7q1.5-2 3-2h3m-3-3 3 3-3 3'
+}
+export const Icon={props:['name','size'],setup:p=>()=>h('svg',{class:'ic',width:p.size||18,height:p.size||18,viewBox:'0 0 24 24',fill:'none',stroke:'currentColor','stroke-width':1.8,'stroke-linecap':'round','stroke-linejoin':'round','aria-hidden':'true'},h('path',{d:paths[p.name]}))}

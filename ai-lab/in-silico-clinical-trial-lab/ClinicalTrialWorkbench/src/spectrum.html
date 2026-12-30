@@ -1,0 +1,50 @@
+<div class="spectrum">
+ <div v-if="!dist.n" class="emptyDist">No values are available for this measure at {{time||'baseline'}}.</div>
+ <template v-else>
+  <div class="chartBody">
+  <div class="splot" v-if="!dist.categorical" role="group" :aria-label="labels[field]+' histogram at '+(time||'baseline')">
+   <div class="syaxis" data-tip="Height is the percentage of patients in each interval among those with a recorded value at this visit."><span>{{fmt(dist.scale,1)}}%</span><span>{{fmt(dist.scale/2,1)}}%</span><span>0%</span></div>
+   <div class="bins">
+    <div v-for="i in seq(dist.bins)" class="bucket" role="img" tabindex="0" :data-tip="barHint(i)" :aria-label="barHint(i)">
+     <span v-for="(s,j) in dist.summary" :class="['arm'+arms[j],{special:i===dist.selected}]" :style="{height:s.percentages[i]/dist.scale*100+'%'}"></span>
+    </div>
+    <div v-if="patient&&dist.value!=null" class="pointer" :style="{left:dist.marker+'%'}"></div>
+   </div>
+   <div class="sxaxis" v-if="dist.lo!==dist.hi"><span v-for="t in [0,.25,.5,.75,1]">{{fmt(dist.lo+(dist.hi-dist.lo)*t,Math.abs(dist.hi-dist.lo)<100?2:0)}}</span></div>
+   <div class="sxaxis single" v-else>All values · {{fmt(dist.lo)}}</div>
+  </div>
+  <div v-else class="categories">
+   <div class="cat" v-for="i in seq(dist.bins)" :class="{highlight:i===dist.selected}" :data-tip="barHint(i)" tabindex="0">
+    <b>{{dist.binNames[i]}} <span v-if="i===dist.selected">· Patient</span></b>
+    <div v-for="(s,j) in dist.summary" :class="'arm'+arms[j]">
+     <span class="track"><span :style="{width:s.percentages[i]+'%'}"></span></span><small>{{fmt(s.freq[i])}} · {{fmt(s.percentages[i],1)}}%</small>
+    </div>
+   </div>
+  </div>
+  <div v-if="patient" class="rankline">
+   <b v-if="dist.value==null">No baseline value available for this patient.</b>
+   <template v-else-if="dist.categorical"><b>{{fmt(dist.same)}} of {{fmt(dist.n)}}</b> patients with data share this value ({{fmt(dist.same*100/dist.n,1)}}%).</template>
+   <template v-else><strong data-tip="Percentile = 100 × (number below + half the number tied) divided by the number with data in the full source arm.">Percentile {{fmt(dist.rank,1)}}</strong> · {{fmt(dist.less)}} below, {{fmt(dist.same)}} equal and {{fmt(dist.n-dist.less-dist.same)}} above.</template>
+  </div>
+  </div>
+  <button v-if="collapsible && dist.numeric" class="textbtn distributionLink" :aria-expanded="showStats" aria-controls="baseline-statistics" @click="showStats=!showStats" data-tip="Compare the two eligible groups at baseline.">{{showStats?'Hide statistics':'View statistics'}}</button>
+  <div v-if="dist.numeric && (!collapsible || showStats)" :id="collapsible?'baseline-statistics':undefined" class="statsTable">
+   <table :aria-label="labels[field]+' descriptive statistics at '+(time||'baseline')">
+    <thead><tr>
+     <th scope="col" data-tip="Summary statistics use participants with a recorded value for this measure.">Statistic</th>
+     <th scope="col" v-for="(s,j) in dist.summary" :data-tip="fmt(s.n)+' with data and '+fmt(s.missing)+' missing at '+(time||'baseline')+'.'"><i :class="['dot','arm'+arms[j]]"></i>{{titles[j]}} <small>(n = {{fmt(s.n)}})</small></th>
+    </tr></thead>
+    <tbody>
+     <tr v-if="rateKey(field)"><th scope="row" data-tip="Number and percentage of observations coded 1 in this arm.">Coded 1, n (%)</th>
+      <td v-for="s in dist.summary">{{s.n?fmt(s.positive)+' ('+fmt(100*s.positive/s.n,1)+'%)':'—'}}</td></tr>
+     <tr v-for="[key,title,tip] in statsRows" :key="key">
+      <th scope="row" :data-tip="tip">{{title}}</th>
+      <td v-for="(s,j) in dist.summary" :data-tip="title+' · '+titles[j]+' · '+(s[key]==null?'Insufficient observations':fmt(s[key],8))">{{printValue(s[key],key)}}</td>
+     </tr>
+    </tbody>
+   </table>
+   <small class="statFoot" data-tip="The variance uses the sample mean for this arm and visit. Values are expressed in squared units.">Sample variance uses n − 1.<template v-if="dist.summary.some(s=>s.n<2)"> A dash indicates insufficient data.</template><template v-if="rateKey(field)"> The mean is the proportion coded 1.</template></small>
+  </div>
+  <p class="hint" v-if="dist.summary.some(s=>s.missing)">Missing values excluded at {{time||'baseline'}} · {{dist.summary.map((s,j)=>titles[j]+' '+fmt(s.missing)).join(' · ')}}.</p>
+ </template>
+</div>
